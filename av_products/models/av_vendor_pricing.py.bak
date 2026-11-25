@@ -1,0 +1,34 @@
+from odoo import models, fields
+
+
+class AvVendorPricing(models.Model):
+    _name = 'av.vendor.pricing'
+    _description = 'AV Vendor Pricing'
+    _rec_name = 'vendor_sku'
+
+    product_template_id = fields.Many2one(
+        'product.template',
+        string='Product',
+        required=True,
+        ondelete='cascade'
+    )
+
+    vendor_id = fields.Many2one(
+        'res.partner',
+        string='Vendor',
+        required=True,
+        domain=[('supplier_rank', '>', 0)]
+    )
+
+    vendor_sku = fields.Char(string='Vendor SKU')
+
+    dealer_cost = fields.Float(string='Dealer Cost')
+    prompt_pay_cost = fields.Float(string='Prompt Pay Cost')
+    map_price = fields.Float(string='MAP Price')
+    msrp = fields.Float(string='MSRP')
+
+    lead_time_days = fields.Integer(string='Lead Time (Days)')
+    availability = fields.Char(string='Availability')
+    notes = fields.Text(string='Notes')
+
+    last_updated = fields.Datetime(string='Last Updated')

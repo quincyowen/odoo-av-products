@@ -1,0 +1,234 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_av_library_import_session_list" model="ir.ui.view">
+        <field name="name">av.library.import.session.list</field>
+        <field name="model">av.library.import.session</field>
+        <field name="arch" type="xml">
+            <list string="Import Sessions">
+                <field name="create_date"/>
+                <field name="name"/>
+                <field name="import_type"/>
+                <field name="import_filename"/>
+                <field name="state"/>
+                <field name="created_count"/>
+                <field name="updated_count"/>
+                <field name="skipped_count"/>
+                <field name="tested_at"/>
+                <field name="imported_at"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_av_library_import_session_form" model="ir.ui.view">
+        <field name="name">av.library.import.session.form.clean.wizard</field>
+        <field name="model">av.library.import.session</field>
+        <field name="arch" type="xml">
+            <form string="AV Library Import Session">
+                <header>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,mapped,tested,imported,failed"/>
+                </header>
+
+                <sheet>
+                    <div class="oe_title">
+                        <h1>
+                            <field name="name"/>
+                        </h1>
+                    </div>
+
+                    <div class="alert alert-info" role="alert" style="font-size: 17px; line-height: 1.5;">
+                        <strong>AV Library Import Wizard</strong>
+                        <br/>
+                        Follow the screens in order. Test Import does not change the database.
+                    </div>
+
+                    <group string="Start — Choose Type, Download Template, Upload CSV" invisible="state != 'draft'">
+                        <field name="import_type"/>
+                        <field name="import_file" filename="import_filename"/>
+                        <field name="import_filename" invisible="1"/>
+
+                        <div colspan="2" class="alert alert-light" role="alert" style="font-size: 16px; line-height: 1.5; border: 1px solid #ddd;">
+                            <strong>Download a template</strong>
+                            <br/>
+                            Use a template so the CSV columns are predictable.
+                            <br/><br/>
+                            <a role="button" href="/av_products/static/templates/av_full_library_import_template.csv" class="btn btn-secondary me-2 mb-2" download="av_full_library_import_template.csv">Full Library Template</a>
+                            <a role="button" href="/av_products/static/templates/av_product_import_template.csv" class="btn btn-secondary me-2 mb-2" download="av_product_import_template.csv">Product Template</a>
+                            <a role="button" href="/av_products/static/templates/av_vendor_pricing_import_template.csv" class="btn btn-secondary me-2 mb-2" download="av_vendor_pricing_import_template.csv">Vendor Pricing Template</a>
+                            <a role="button" href="/av_products/static/templates/av_product_documents_import_template.csv" class="btn btn-secondary me-2 mb-2" download="av_product_documents_import_template.csv">Documents Template</a>
+                            <a role="button" href="/av_products/static/templates/av_product_connectors_import_template.csv" class="btn btn-secondary me-2 mb-2" download="av_product_connectors_import_template.csv">Connectors Template</a>
+                        </div>
+
+                        <div colspan="2" style="font-size: 16px; line-height: 1.5;">
+                            <p>
+                                After uploading the CSV, click <strong>Read File and Continue</strong>.
+                                The next screen will show the field matches.
+                            </p>
+                            <button name="action_read_columns"
+                                    type="object"
+                                    string="Read File and Continue"
+                                    class="btn-primary"
+                                    invisible="not import_file"/>
+                        </div>
+                    </group>
+
+                    <group string="Match Fields" invisible="state != 'mapped'">
+                        <div colspan="2" class="alert alert-warning" role="alert" style="font-size: 16px; line-height: 1.5;">
+                            <strong>Match each CSV column to the correct AV Library field.</strong>
+                            <br/>
+                            The sample value helps confirm that each column is going to the right place.
+                            Click the <strong>Match To AV Library Field</strong> cell to choose a different field.
+                        </div>
+
+                        <field name="mapping_line_ids">
+                            <list editable="bottom">
+                                <field name="sequence" widget="handle"/>
+                                <field name="source_column" string="CSV Column" readonly="1"/>
+                                <field name="sample_value" string="Original Value" readonly="1"/>
+                                <field name="corrected_value" string="Corrected Value"/>
+                                <field name="target_field" string="Match To AV Library Field"/>
+                                <field name="active" string="Import This Column?"/>
+                            </list>
+                        </field>
+
+                        <div colspan="2" style="font-size: 16px; line-height: 1.5;">
+                            <p>
+                                When the field matches look correct, click <strong>Test Import</strong>.
+                            </p>
+                            <button name="action_test_import"
+                                    type="object"
+                                    string="Test Import"
+                                    class="btn-primary"/>
+                        </div>
+                    </group>
+
+                    <group string="Test Results" invisible="state != 'tested'">
+                        <div colspan="2" class="alert alert-success" role="alert" style="font-size: 17px; line-height: 1.5;" invisible="skipped_count != 0 or (created_count == 0 and updated_count == 0)">
+                            <strong>GREEN — Clear Pass</strong>
+                            <br/>
+                            No rows/actions were skipped. Import these changes only if the details match what you expected.
+                        </div>
+
+                        <div colspan="2" class="alert alert-warning" role="alert" style="font-size: 17px; line-height: 1.5;" invisible="skipped_count != 0 or created_count != 0 or updated_count != 0">
+                            <strong>YELLOW — Review Needed</strong>
+                            <br/>
+                            The test found nothing to create or update. Review the CSV and field matches before importing.
+                        </div>
+
+                        <div colspan="2" class="alert alert-danger" role="alert" style="font-size: 17px; line-height: 1.5;" invisible="skipped_count == 0">
+                            <strong>RED — Do Not Import Yet</strong>
+                            <br/>
+                            The test found skipped rows/actions. Fix the CSV or field matches, then test again.
+                        </div>
+
+                        <group string="Summary">
+                            <field name="created_count" readonly="1" string="Would Create"/>
+                            <field name="updated_count" readonly="1" string="Would Update"/>
+                            <field name="skipped_count" readonly="1" string="Would Skip"/>
+                        </group>
+
+                        <button name="action_confirm_import"
+                                type="object"
+                                string="Import These Tested Changes"
+                                class="btn-primary"
+                                invisible="skipped_count != 0"
+                                confirm="This will write the tested changes to the database. Continue only if the test result is correct."/>
+
+                        <notebook>
+                            <page string="Detailed Test Results">
+                                <field name="result_line_ids" nolabel="1" readonly="1">
+                                    <list decoration-success="status == 'green'"
+                                          decoration-warning="status == 'yellow'"
+                                          decoration-danger="status == 'red'"
+                                          decoration-muted="status == 'neutral'">
+                                        <field name="sequence" widget="handle"/>
+                                        <field name="row_number" string="CSV Row"/>
+                                        <field name="area"/>
+                                        <field name="status"/>
+                                        <field name="action"/>
+                                        <field name="message"/>
+                                    </list>
+                                </field>
+                            </page>
+
+                            <page string="Full Data / Edit / Re-Test">
+                                <div class="alert alert-info" role="alert" style="font-size: 15px; line-height: 1.5;">
+                                    <strong>Detailed review and editing.</strong>
+                                    <br/>
+                                    Tab 1 is the summary/decision page. This tab shows the same statuses in field-editing context.
+                                    Green, yellow, and red come from the same structured test result data as Tab 1. Neutral rows are normal or ignored.
+                                    <br/><br/>
+                                    Edit <strong>Corrected Value</strong>, <strong>Match To AV Library Field</strong>, or turn off <strong>Import This Column?</strong>, then click <strong>Re-Test Import</strong>.
+                                </div>
+
+                                <field name="mapping_line_ids" class="av_import_review_table">
+                                    <list editable="bottom"
+                                          decoration-success="review_status == 'green'"
+                                          decoration-warning="review_status == 'yellow'"
+                                          decoration-danger="review_status == 'red'"
+                                          decoration-muted="review_status == 'neutral'">
+                                        <field name="sequence" widget="handle"/>
+                                        <field name="source_column" string="CSV Column" readonly="1"/>
+                                        <field name="sample_value" string="Original Value" readonly="1"/>
+                                        <field name="corrected_value" string="Corrected Value"/>
+                                        <field name="target_field" string="Match To AV Library Field"/>
+                                        <field name="active" string="Import This Column?"/>
+                                        <field name="review_status" invisible="1"/>
+                                        <field name="review_message" string="Status / Meaning" readonly="1"/>
+                                    </list>
+                                </field>
+
+                                <button name="action_test_import"
+                                        type="object"
+                                        string="Re-Test Import"
+                                        class="btn-secondary"/>
+                            </page>
+
+                            <page string="Raw Engine Text">
+                                <field name="result_text" nolabel="1" readonly="1" widget="text"/>
+                            </page>
+                        </notebook>
+                    </group>
+
+                    <group string="Import Results" invisible="state != 'imported'">
+                        <div colspan="2" class="alert alert-success" role="alert" style="font-size: 17px; line-height: 1.5;">
+                            <strong>Import Complete</strong>
+                            <br/>
+                            These changes were written to the database.
+                        </div>
+
+                        <group string="Summary">
+                            <field name="created_count" readonly="1" string="Created"/>
+                            <field name="updated_count" readonly="1" string="Updated"/>
+                            <field name="skipped_count" readonly="1" string="Skipped"/>
+                        </group>
+
+                        <field name="result_text" nolabel="1" readonly="1" widget="text"/>
+                    </group>
+
+                    <group string="Import Failed" invisible="state != 'failed'">
+                        <div colspan="2" class="alert alert-danger" role="alert">
+                            <strong>The import failed.</strong>
+                            Review the message below, fix the CSV or field matches, then try again.
+                        </div>
+                        <field name="result_text" nolabel="1" readonly="1" widget="text"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_av_library_import_sessions" model="ir.actions.act_window">
+        <field name="name">Import Sessions</field>
+        <field name="res_model">av.library.import.session</field>
+        <field name="view_mode">list,form</field>
+        <field name="target">current</field>
+        <field name="views" eval="[(ref('view_av_library_import_session_list'), 'list'), (ref('view_av_library_import_session_form'), 'form')]"/>
+        <field name="context">{'default_import_type': 'full_library'}</field>
+    </record>
+
+    <menuitem id="menu_av_library_import_sessions"
+              name="Import Sessions"
+              parent="menu_av_product_import_root"
+              action="action_av_library_import_sessions"
+              sequence="1"/>
+</odoo>

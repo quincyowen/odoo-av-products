@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="av_library_dashboard_record" model="av.library.dashboard">
+        <field name="name">AV Library Dashboard</field>
+    </record>
+
+    <record id="view_av_library_dashboard_form" model="ir.ui.view">
+        <field name="name">av.library.dashboard.form</field>
+        <field name="model">av.library.dashboard</field>
+        <field name="arch" type="xml">
+            <form class="o_av_screen" string="AV Library" create="false" edit="false" delete="false">
+                <sheet>
+                    <div class="oe_title">
+                        <h1>AV Library</h1>
+                        <p class="text-muted">
+                            Manage the product library, manufacturer data, vendor pricing, documents, connectors, and CSV imports.
+                        </p>
+                    </div>
+
+                    <div class="alert alert-info" role="alert">
+                        <strong>Recommended import workflow:</strong>
+                        download the matching template, run a Dry Run, review Created / Updated / Skipped, then run for real.
+                    </div>
+
+                    <separator string="Start Here"/>
+
+                    <div class="alert alert-secondary" role="alert">
+                        <strong>Native-style import workflow:</strong>
+                        use Import Sessions for Test Import → Confirm Import with saved history.
+                    </div>
+
+                    <div class="row">
+                        <div class="col-lg-4 col-md-6 mb-3">
+                            <div class="card p-3">
+                                <h3>Product Library</h3>
+                                <p class="text-muted">
+                                    Open and maintain the core AV product records and supporting lookup tables.
+                                </p>
+                                <div>
+                                    <button name="action_open_products"
+                                            type="object"
+                                            string="Products"
+                                            class="btn-primary me-2 mb-2"/>
+                                    <button name="action_open_manufacturers"
+                                            type="object"
+                                            string="Manufacturers"
+                                            class="btn-secondary me-2 mb-2"/>
+                                </div>
+                                <div class="mt-2">
+                                    <button name="action_open_categories"
+                                            type="object"
+                                            string="Categories"
+                                            class="btn-secondary me-2 mb-2"/>
+                                    <button name="action_open_equipment_types"
+                                            type="object"
+                                            string="Equipment Types"
+                                            class="btn-secondary me-2 mb-2"/>
+                                </div>
+                                <div class="mt-2">
+                                    <button name="action_open_catalog"
+                                            type="object"
+                                            string="Catalog &amp; Best Price"
+                                            class="btn-primary me-2 mb-2"/>
+                                    <button name="action_open_vendor_comparison"
+                                            type="object"
+                                            string="Vendor Comparison"
+                                            class="btn-primary me-2 mb-2"/>
+                                    <button name="action_open_price_history"
+                                            type="object"
+                                            string="Price History"
+                                            class="btn-secondary me-2 mb-2"/>
+                                </div>
+                                <div class="mt-2">
+                                    <button name="action_open_vendor_price_list_import"
+                                            type="object"
+                                            string="Import Vendor Price List"
+                                            class="btn-primary me-2 mb-2"/>
+                                    <button name="action_open_vendor_import_profiles"
+                                            type="object"
+                                            string="Vendor Import Profiles"
+                                            class="btn-secondary me-2 mb-2"/>
+                                </div>
+                                <div class="mt-2">
+                                    <button name="action_open_connector_types"
+                                            type="object"
+                                            string="Connector Types"
+                                            class="btn-secondary me-2 mb-2"/>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-lg-4 col-md-6 mb-3">
+                            <div class="card p-3">
+                                <h3>Imports</h3>
+                                <p class="text-muted">
+                                    Upload CSV files into the AV Library. Always use Dry Run first.
+                                </p>
+                                <div>
+                                    <button name="action_open_import_sessions"
+                                            type="object"
+                                            string="Import Sessions"
+                                            class="btn-primary me-2 mb-2"/>
+                                </div>
+                                <div class="mt-2">
+                                </div>
+                                <div class="mt-2">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-lg-4 col-md-6 mb-3">
+                            <div class="card p-3">
+                                <h3>CSV Templates</h3>
+                                <p class="text-muted">
+                                    Download starter templates for each import type.
+                                </p>
+                                <div>
+                                    <button name="action_download_full_library_template"
+                                            type="object"
+                                            string="Full Library Template"
+                                            class="btn-primary me-2 mb-2"/>
+                                </div>
+                                <div class="mt-2">
+                                    <button name="action_download_product_template"
+                                            type="object"
+                                            string="Product Template"
+                                            class="btn-secondary me-2 mb-2"/>
+                                    <button name="action_download_vendor_pricing_template"
+                                            type="object"
+                                            string="Vendor Pricing Template"
+                                            class="btn-secondary me-2 mb-2"/>
+                                </div>
+                                <div class="mt-2">
+                                    <button name="action_download_product_documents_template"
+                                            type="object"
+                                            string="Documents Template"
+                                            class="btn-secondary me-2 mb-2"/>
+                                    <button name="action_download_product_connectors_template"
+                                            type="object"
+                                            string="Connectors Template"
+                                            class="btn-secondary me-2 mb-2"/>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_av_library_dashboard" model="ir.actions.act_window">
+        <field name="name">AV Library</field>
+        <field name="res_model">av.library.dashboard</field>
+        <field name="view_mode">form</field>
+        <field name="res_id" ref="av_library_dashboard_record"/>
+        <field name="target">current</field>
+    </record>
+
+    <!-- v1.11: menu_av_root is defined once, in av_manufacturer_menu.xml -->
+
+    <menuitem id="menu_av_dashboard"
+              name="Dashboard"
+              parent="menu_av_root"
+              action="action_av_library_dashboard"
+              sequence="1"/>
+</odoo>

@@ -1,0 +1,32 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_av_category,av.category,model_av_category,base.group_user,1,1,1,1
+access_av_manufacturer,av.manufacturer,model_av_manufacturer,base.group_user,1,1,1,1
+access_av_equipment_type,av.equipment.type,model_av_equipment_type,base.group_user,1,1,1,1
+access_av_connector_type,av.connector.type,model_av_connector_type,base.group_user,1,1,1,1
+access_av_product_connector,av.product.connector,model_av_product_connector,base.group_user,1,1,1,1
+access_av_vendor_pricing,av.vendor.pricing,model_av_vendor_pricing,base.group_user,1,1,1,1
+access_av_product_document,access_av_product_document,av_products.model_av_product_document,base.group_user,1,1,1,1
+access_av_product_import_wizard,av.product.import.wizard,model_av_product_import_wizard,base.group_user,1,1,1,1
+access_av_library_dashboard,av.library.dashboard,model_av_library_dashboard,base.group_user,1,0,0,0
+access_av_library_import_session,av.library.import.session,model_av_library_import_session,base.group_user,1,1,1,1
+access_av_library_import_session_field_map,av.library.import.session.field.map,model_av_library_import_session_field_map,base.group_user,1,1,1,1
+access_av_library_import_result_line,av.library.import.result.line,model_av_library_import_result_line,base.group_user,1,1,1,1
+access_av_library_import_value_wizard,av.library.import.value.wizard,model_av_library_import_value_wizard,base.group_user,1,1,1,1
+access_av_library_import_issue,av.library.import.issue,model_av_library_import_issue,base.group_user,1,1,1,1
+access_av_library_import_issue_value_wizard,av.library.import.issue.value.wizard,model_av_library_import_issue_value_wizard,base.group_user,1,1,1,1
+access_av_vendor_price_history_user,av.vendor.price.history user,model_av_vendor_price_history,base.group_user,1,0,1,0
+access_av_vendor_price_history_admin,av.vendor.price.history admin,model_av_vendor_price_history,base.group_system,1,1,1,1
+access_av_vendor_import_profile,av.vendor.import.profile,model_av_vendor_import_profile,base.group_user,1,1,1,1
+access_av_vendor_import_profile_line,av.vendor.import.profile.line,model_av_vendor_import_profile_line,base.group_user,1,1,1,1
+access_av_vendor_price_import_wizard,av.vendor.price.import.wizard,model_av_vendor_price_import_wizard,base.group_user,1,1,1,1
+access_av_pricelist_inbox,av.pricelist.inbox,model_av_pricelist_inbox,base.group_user,1,1,1,1
+access_av_pricelist_inbox_line,av.pricelist.inbox.line,model_av_pricelist_inbox_line,base.group_user,1,1,1,1
+access_av_quote_room,av.quote.room,model_av_quote_room,base.group_user,1,1,1,1
+access_av_quote_alternate,av.quote.alternate,model_av_quote_alternate,base.group_user,1,1,1,1
+access_av_quote_command,av.quote.command,model_av_quote_command,base.group_user,1,1,1,1
+access_av_product_recommendation,av.product.recommendation,model_av_product_recommendation,base.group_user,1,1,1,1
+access_av_quote_factor_user,av.quote.factor user,model_av_quote_factor,base.group_user,1,1,1,1
+access_av_quote_factor_template_user,av.quote.factor.template user,model_av_quote_factor_template,base.group_user,1,0,0,0
+access_av_quote_factor_template_mgr,av.quote.factor.template manager,model_av_quote_factor_template,base.group_system,1,1,1,1
+access_av_quote_system,av.quote.system,model_av_quote_system,base.group_user,1,1,1,1
+access_av_image_upload_wizard,av.image.upload.wizard,model_av_image_upload_wizard,base.group_user,1,1,1,1

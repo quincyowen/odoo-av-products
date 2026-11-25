@@ -1,0 +1,23 @@
+<odoo>
+
+    <record id="action_av_manufacturer" model="ir.actions.act_window">
+        <field name="name">Manufacturers</field>
+        <field name="res_model">av.manufacturer</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <menuitem
+        id="menu_av_root"
+        name="AV Library"
+        sequence="35"
+    />
+
+    <menuitem
+        id="menu_av_manufacturer"
+        name="Manufacturers"
+        parent="menu_av_root"
+        action="action_av_manufacturer"
+        sequence="20"
+    />
+
+</odoo>

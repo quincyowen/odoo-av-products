@@ -1,0 +1,17 @@
+<odoo>
+
+    <record id="action_av_equipment_type" model="ir.actions.act_window">
+        <field name="name">Equipment Types</field>
+        <field name="res_model">av.equipment.type</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <menuitem
+        id="menu_av_equipment_type"
+        name="Equipment Types"
+        parent="menu_av_root"
+        action="action_av_equipment_type"
+        sequence="40"
+    />
+
+</odoo>

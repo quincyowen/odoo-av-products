@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="view_product_template_form_av_products" model="ir.ui.view">
+        <field name="name">product.template.form.av.products</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_only_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//notebook" position="inside">
+                <page string="AV Information">
+                    <group string="General AV Info">
+                        <group>
+                            <field name="av_manufacturer_id"/>
+                            <field name="av_equipment_type_id"/>
+                            <field name="av_mpn"/>
+                            <field name="av_customer_descriptor"/>
+                            <field name="av_short_description" widget="av_desc"/>
+                            <field name="av_lifecycle_status"/>
+                        </group>
+                        <group>
+                            <field name="av_datasheet_url"/>
+                            <field name="av_support_url"/>
+                            <field name="av_import_source"/>
+                            <field name="av_last_imported"/>
+                            <field name="av_import_notes"/>
+                            <field name="av_proposal_visible"/>
+                        </group>
+                    </group>
+
+                    <group string="Physical Specs">
+                        <group>
+                            <field name="av_rack_units"/>
+                            <field name="av_power_draw_watts"/>
+                            <field name="av_width_in"/>
+                            <field name="av_height_in"/>
+                            <field name="av_depth_in"/>
+                            <field name="av_weight_lb"/>
+                        </group>
+                        <group>
+                            <field name="av_width_cm"/>
+                            <field name="av_height_cm"/>
+                            <field name="av_depth_cm"/>
+                            <field name="av_weight_kg"/>
+                        </group>
+                    </group>
+
+                    <group string="Network">
+                        <group>
+                            <field name="av_networked"/>
+                            <field name="av_network_port_count"/>
+                            <field name="av_poe_powered"/>
+                            <field name="av_poe_wattage"/>
+                        </group>
+                        <group>
+                            <field name="av_dante_enabled"/>
+                            <field name="av_ndi_enabled"/>
+                            <field name="av_redundant_psu"/>
+                            <field name="av_cooling_required"/>
+                        </group>
+                    </group>
+                </page>
+
+                <page string="Connectors" name="av_connectors_tab">
+                    <group string="Product Connectors">
+                        <field name="av_connector_line_ids">
+                            <list editable="bottom">
+                                <field name="connector_type_id"/>
+                                <field name="direction"/>
+                                <field name="quantity"/>
+                                <field name="notes"/>
+                            </list>
+                        </field>
+                    </group>
+                </page>
+
+                <page string="Vendor Pricing" name="av_vendor_pricing_tab">
+                    <div class="d-flex gap-2 mb-2">
+                        <button name="action_av_open_vendor_comparison" type="object" string="Compare Vendors"
+                                icon="fa-balance-scale" class="btn-secondary" invisible="not id"/>
+                        <button name="action_av_open_price_history" type="object" string="Price History"
+                                icon="fa-line-chart" class="btn-secondary" invisible="not id"/>
+                        <button name="action_av_use_best_as_preferred" type="object" string="Use Best Price as Preferred"
+                                class="btn-secondary" invisible="not av_best_vendor_pricing_id"/>
+                        <button name="action_av_apply_quote_cost" type="object" string="Copy Quote Cost to Product Cost"
+                                class="btn-secondary" invisible="av_quote_cost &lt;= 0"
+                                confirm="Copy the Quote Cost into this product's standard Cost field?"/>
+                    </div>
+                    <group string="Price Summary">
+                        <group>
+                            <field name="av_preferred_vendor_pricing_id" options="{'no_create': True}"/>
+                            <field name="av_quote_cost"/>
+                            <field name="av_quote_cost_source"/>
+                            <field name="av_msrp"/>
+                        </group>
+                        <group>
+                            <field name="av_best_vendor_pricing_id" invisible="1"/>
+                            <field name="av_best_vendor_id"/>
+                            <field name="av_best_cost"/>
+                            <field name="av_best_in_stock_vendor_id"/>
+                            <field name="av_best_in_stock_cost"/>
+                            <field name="av_price_spread"/>
+                            <field name="av_vendor_count"/>
+                            <field name="av_last_price_update"/>
+                        </group>
+                    </group>
+                    <group string="Vendor Pricing">
+                        <field name="av_vendor_pricing_ids" nolabel="1" colspan="2">
+                            <list editable="bottom" decoration-success="is_best_price">
+                                <field name="vendor_id"/>
+                                <field name="vendor_sku"/>
+                                <field name="dealer_cost"/>
+                                <field name="prompt_pay_cost"/>
+                                <field name="effective_cost"/>
+                                <field name="diff_vs_best" optional="show"/>
+                                <field name="map_price"/>
+                                <field name="msrp"/>
+                                <field name="stock_status" widget="badge"
+                                       decoration-success="stock_status == 'in_stock'"
+                                       decoration-warning="stock_status in ('limited', 'backorder', 'special_order')"
+                                       decoration-danger="stock_status in ('out_of_stock', 'discontinued')"/>
+                                <field name="qty_on_hand" optional="show"/>
+                                <field name="availability" optional="hide"/>
+                                <field name="lead_time_days" optional="show"/>
+                                <field name="is_best_price" optional="show"/>
+                                <field name="is_preferred" optional="show"/>
+                                <field name="last_price_update" optional="show"/>
+                                <field name="source_type" optional="hide"/>
+                                <field name="vendor_url" widget="url" optional="hide"/>
+                                <field name="notes" optional="hide"/>
+                                <button name="action_set_preferred" type="object" string="Make Preferred"
+                                        icon="fa-star-o" invisible="is_preferred"/>
+                                <button name="action_open_history" type="object" string="History" icon="fa-line-chart"/>
+                            </list>
+                        </field>
+                    </group>
+                </page>
+
+                <page string="Product Documents">
+                    <group string="Documents and Links">
+                        <field name="av_document_ids">
+                            <list editable="bottom">
+                                <field name="name"/>
+                                <field name="document_type"/>
+                                <field name="visibility"/>
+                                <field name="url"/>
+                                <field name="attachment" filename="attachment_filename"/>
+                                <field name="attachment_filename" string="File Name"/>
+                                <field name="notes"/>
+                            </list>
+                        </field>
+                    </group>
+                </page>
+            </xpath>
+        </field>
+    </record>
+</odoo>

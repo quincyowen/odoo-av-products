@@ -1,0 +1,29 @@
+<odoo>
+    <record id="view_av_category_tree" model="ir.ui.view">
+        <field name="name">av.category.tree</field>
+        <field name="model">av.category</field>
+        <field name="arch" type="xml">
+            <list class="o_av_screen">
+                <field name="name"/>
+                <field name="description"/>
+                <field name="active"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_av_category_form" model="ir.ui.view">
+        <field name="name">av.category.form</field>
+        <field name="model">av.category</field>
+        <field name="arch" type="xml">
+            <form class="o_av_screen">
+                <sheet>
+                    <group>
+                        <field name="name"/>
+                        <field name="description"/>
+                        <field name="active"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+</odoo>

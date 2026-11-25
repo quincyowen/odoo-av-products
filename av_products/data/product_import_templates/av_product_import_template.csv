@@ -1,0 +1,2 @@
+manufacturer,mpn,product_name,equipment_type,customer_descriptor,short_description,datasheet_url,width_in,height_in,depth_in,weight_lb,power_draw_watts,networked,dante_enabled,ndi_enabled,rack_units
+Shure,MXA920W-S,Shure MXA920 Ceiling Array Microphone,Microphone,Ceiling Array Microphone,Ceiling array microphone for conferencing,https://www.shure.com,23.7,1.7,23.7,12.4,25,TRUE,TRUE,FALSE,0

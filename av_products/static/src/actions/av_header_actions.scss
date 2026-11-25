@@ -1,0 +1,23 @@
+// v1.11: AV screens - primary next step top right, "Other actions" beside it; pinned bottom-right bar on phones
+.o_form_statusbar.o_av_statusbar { flex-direction: row-reverse; }
+.o_av_actions { margin-left: auto; }
+.o_av_actions .o_av_primary_wrap .btn { font-weight: 600; }
+.o_av_other_actions { white-space: nowrap; }
+@media (max-width: 767.98px) {
+    .o_av_actions {
+        position: fixed; right: .75rem; bottom: .75rem; z-index: 1040;
+        background: #fff; padding: .45rem; border-radius: .6rem; box-shadow: 0 4px 18px rgba(0, 0, 0, .22);
+        max-width: calc(100vw - 1.5rem); flex-wrap: wrap; justify-content: flex-end;
+    }
+    // the price list import has its own bottom bar: keep the header actions at the top there
+    .o_form_view:has(.o_av_actionbar) .o_av_actions { position: static; box-shadow: none; padding: 0; }
+    .o_avqb .o_av_actions { position: fixed; }
+}
+// v1.11: big orange "Check this image" banner on the product page
+.o_av_image_banner { background: #fd7e14; color: #fff; border: 0; border-radius: 0; padding: .9rem 1.25rem; }
+.o_av_image_banner .o_field_widget { display: inline; width: auto; } .o_av_image_banner .o_field_widget, .o_av_image_banner .o_field_widget span { color: #fff; }
+// v1.11: product thumbnails in the quote builder
+.o_avqb_thumb { width: 36px; height: 36px; object-fit: contain; border-radius: 4px; background: #fff; border: 1px solid #e5e7eb; margin-right: .4rem; vertical-align: middle; flex: none; }
+.o_avqb_thumb_check { outline: 2px solid #fd7e14; }
+.o_avqb_prodlink { color: inherit; }
+.o_avqb_prodlink:hover { text-decoration: underline; }

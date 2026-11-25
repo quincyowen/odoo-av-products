@@ -1,0 +1,239 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!-- v1.8: AV quotes print with the QOS quote; every other sale order keeps the standard document.
+         The same report action (sale.action_report_saleorder) is used by Print, portal download and e-mail. -->
+    <template id="report_saleorder_raw_av" inherit_id="sale.report_saleorder_raw">
+        <xpath expr="//t[@t-call='web.html_container']" position="before">
+            <!-- compact QOS header: tighter page margins when everything printed is an AV quote -->
+            <t t-if="docs and all(docs.mapped('av_is_quote'))">
+                <t t-set="data_report_margin_top" t-value="38"/>
+                <t t-set="data_report_header_spacing" t-value="33"/>
+            </t>
+        </xpath>
+        <xpath expr="//t[@t-call='sale.report_saleorder_document']" position="replace">
+            <t t-if="doc.av_is_quote" t-call="av_products.report_av_quote_document" t-lang="doc.partner_id.lang"/>
+            <t t-else="" t-call="sale.report_saleorder_document" t-lang="doc.partner_id.lang"/>
+        </xpath>
+    </template>
+
+    <template id="qos_layout">
+        <t t-set="company" t-value="o.company_id"/>
+        <div class="header o_qos_header">
+            <table class="o_qos_head">
+                <tr>
+                    <td class="o_qos_logo_cell">
+                        <t t-set="qos_logo" t-value="o._av_report_logo()"/>
+                        <img t-if="qos_logo" t-att-src="qos_logo" class="o_qos_logo" alt="Logo"/>
+                    </td>
+                    <td class="o_qos_company">
+                        <div class="o_qos_company_name" t-out="company.name"/>
+                        <div t-if="company.partner_id.contact_address" class="o_qos_company_addr">
+                            <t t-out="', '.join(x for x in [company.street, company.city and (company.city + (', ' + company.state_id.code if company.state_id else '') + (' ' + company.zip if company.zip else ''))] if x)"/>
+                        </div>
+                        <div class="o_qos_company_addr">
+                            <t t-out="'  ·  '.join(x for x in [company.phone, company.email, company.website and company.website.replace('https://', '').replace('http://', '')] if x)"/>
+                        </div>
+                    </td>
+                </tr>
+            </table>
+            <div class="o_qos_rule"/>
+        </div>
+        <div class="article o_qos_article" t-att-data-oe-model="o._name" t-att-data-oe-id="o.id"
+             t-att-data-oe-lang="o.env.context.get('lang')">
+            <t t-out="0"/>
+        </div>
+        <div class="footer o_qos_footer">
+            <table class="o_qos_foot">
+                <tr>
+                    <td><t t-out="company.name"/> · Quote <t t-out="o.name"/></td>
+                    <td class="text-end">Page <span class="page"/> of <span class="topage"/></td>
+                </tr>
+            </table>
+        </div>
+    </template>
+
+    <template id="report_av_quote_document">
+        <t t-set="o" t-value="doc"/>
+        <t t-set="data" t-value="doc._av_report_data()"/>
+        <t t-set="cur" t-value="doc.currency_id"/>
+        <t t-set="money" t-value="{'widget': 'monetary', 'display_currency': doc.currency_id}"/>
+        <t t-set="priced" t-value="data['style'] == 'lines'"/>
+        <t t-call="av_products.qos_layout">
+            <div class="page o_qos_page">
+                <!-- title block -->
+                <table class="o_qos_titlebar">
+                    <tr>
+                        <td>
+                            <div class="o_qos_kicker" t-out="'Sales Order' if doc.state == 'sale' else 'Quote'"/>
+                            <h1 class="o_qos_title" t-out="doc.client_order_ref or 'AV System Proposal'"/>
+                        </td>
+                        <td class="o_qos_meta">
+                            <table>
+                                <tr><th><t t-out="'Order' if doc.state == 'sale' else 'Quote'"/> #</th><td t-out="doc.name"/></tr>
+                                <tr><th>Date</th><td t-out="doc.date_order" t-options="{'widget': 'date'}"/></tr>
+                                <tr t-if="doc.validity_date and doc.state != 'sale'"><th>Valid until</th><td t-out="doc.validity_date" t-options="{'widget': 'date'}"/></tr>
+                                <tr t-if="doc.user_id"><th>Prepared by</th><td t-out="doc.user_id.name"/></tr>
+                            </table>
+                        </td>
+                    </tr>
+                </table>
+                <table class="o_qos_parties">
+                    <tr>
+                        <td>
+                            <div class="o_qos_label">Prepared for</div>
+                            <div class="o_qos_party" t-out="doc.partner_id.commercial_partner_id.name or doc.partner_id.name"/>
+                            <div t-if="doc.partner_id.commercial_partner_id != doc.partner_id" t-out="doc.partner_id.name"/>
+                            <div t-field="doc.partner_invoice_id" t-options="{'widget': 'contact', 'fields': ['address'], 'no_marker': True}"/>
+                            <div t-if="doc.partner_id.email or doc.partner_id.phone" class="o_qos_muted" t-out="'  ·  '.join(x for x in [doc.partner_id.email, doc.partner_id.phone] if x)"/>
+                        </td>
+                        <td t-if="doc.partner_shipping_id and doc.partner_shipping_id != doc.partner_invoice_id">
+                            <div class="o_qos_label">Project site</div>
+                            <div t-field="doc.partner_shipping_id" t-options="{'widget': 'contact', 'fields': ['name', 'address'], 'no_marker': True}"/>
+                        </td>
+                    </tr>
+                </table>
+
+                <!-- rooms / categories -->
+                <t t-foreach="data['groups']" t-as="g">
+                    <table class="o_qos_lines">
+                        <thead>
+                            <tr class="o_qos_group_head">
+                                <th t-att-colspan="2" class="o_qos_group_name" t-out="g['name']"/>
+                                <th class="o_qos_num o_qos_qty">Qty</th>
+                                <t t-if="priced">
+                                    <th class="o_qos_num">Unit price</th>
+                                    <th t-if="data['has_discount']" class="o_qos_num">Disc.</th>
+                                    <th class="o_qos_num">Amount</th>
+                                </t>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr t-if="g['description']" class="o_qos_group_desc"><td colspan="6" t-out="g['description']"/></tr>
+                            <tr t-foreach="g['rows']" t-as="r" t-attf-class="o_qos_row {{ 'o_qos_child' if r['indent'] else '' }}">
+                                <td class="o_qos_bullet"><t t-if="r['indent']">↳</t></td>
+                                <td class="o_qos_item">
+                                    <img t-if="r.get('image')" t-att-src="r['image']" class="o_qos_thumb"/>
+                                    <div class="o_qos_item_title" t-out="r['title']"/>
+                                    <div t-if="r['ref']" class="o_qos_ref" t-out="r['ref']"/>
+                                    <div t-if="r['note']" class="o_qos_ref" t-out="r['note']"/>
+                                    <div t-if="r.get('where')" class="o_qos_ref o_qos_where">Room: <t t-out="r['where']"/></div>
+                                </td>
+                                <td class="o_qos_num o_qos_qty">
+                                    <t t-out="('%g' % r['qty'])"/><t t-if="r['uom']"> <t t-out="r['uom']"/></t>
+                                </td>
+                                <t t-if="priced">
+                                    <td class="o_qos_num"><span t-out="r['unit']" t-options="money"/></td>
+                                    <td t-if="data['has_discount']" class="o_qos_num"><t t-if="r['discount']"><t t-out="'%g' % r['discount']"/>%</t></td>
+                                    <td class="o_qos_num"><span t-out="r['subtotal']" t-options="money"/></td>
+                                </t>
+                            </tr>
+                            <tr class="o_qos_subtotal">
+                                <td/>
+                                <td t-att-colspan="(4 if data['has_discount'] else 3) if priced else 1"><t t-out="g['name']"/> subtotal</td>
+                                <td class="o_qos_num"><span t-out="g['subtotal']" t-options="money"/></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </t>
+
+                <!-- services (factor lines) -->
+                <table t-if="data['services']" class="o_qos_lines o_qos_services">
+                    <thead>
+                        <tr class="o_qos_group_head"><th class="o_qos_group_name">Project services</th><th class="o_qos_num">Amount</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr t-foreach="data['services']" t-as="s" class="o_qos_row">
+                            <td class="o_qos_item"><div class="o_qos_item_title" t-out="s['title']"/></td>
+                            <td class="o_qos_num"><span t-out="s['subtotal']" t-options="money"/></td>
+                        </tr>
+                        <tr class="o_qos_subtotal"><td>Project services subtotal</td><td class="o_qos_num"><span t-out="data['services_total']" t-options="money"/></td></tr>
+                    </tbody>
+                </table>
+
+                <!-- totals -->
+                <table class="o_qos_totals_wrap">
+                    <tr>
+                        <td class="o_qos_totals_note">
+                            <t t-if="data['options']">Options listed below are <b>not included</b> in this total.</t>
+                        </td>
+                        <td class="o_qos_totals_cell">
+                            <table class="o_qos_totals">
+                                <tr><td>Equipment</td><td class="o_qos_num"><span t-out="data['equipment_total']" t-options="money"/></td></tr>
+                                <tr t-if="data['services']"><td>Project services</td><td class="o_qos_num"><span t-out="data['services_total']" t-options="money"/></td></tr>
+                                <tr class="o_qos_t_sub"><td>Subtotal</td><td class="o_qos_num"><span t-out="data['untaxed']" t-options="money"/></td></tr>
+                                <tr><td>Tax</td><td class="o_qos_num"><span t-out="data['tax']" t-options="money"/></td></tr>
+                                <tr class="o_qos_t_total"><td>Total</td><td class="o_qos_num"><span t-out="data['total']" t-options="money"/></td></tr>
+                            </table>
+                        </td>
+                    </tr>
+                </table>
+
+                <!-- options / alternates: never in the total -->
+                <div t-if="data['options']" class="o_qos_options">
+                    <h3 class="o_qos_h3">Options <span class="o_qos_badge">not included in total</span></h3>
+                    <p class="o_qos_muted">Choose any of these instead of the item quoted. The amount shows how much the quote total would change.</p>
+                    <table class="o_qos_lines">
+                        <thead>
+                            <tr class="o_qos_group_head o_qos_opt_head">
+                                <th>Option</th>
+                                <th>Instead of</th>
+                                <th class="o_qos_num o_qos_qty">Qty</th>
+                                <th class="o_qos_num">Change to total</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr t-foreach="data['options']" t-as="op" class="o_qos_row">
+                                <td class="o_qos_item">
+                                    <div class="o_qos_item_title" t-out="op['title']"/>
+                                    <div t-if="op['ref']" class="o_qos_ref" t-out="op['ref']"/>
+                                </td>
+                                <td><t t-out="op['base']"/><div t-if="op['room']" class="o_qos_ref" t-out="op['room']"/></td>
+                                <td class="o_qos_num o_qos_qty" t-out="'%g' % op['qty']"/>
+                                <td class="o_qos_num o_qos_delta">
+                                    <t t-if="op['delta'] &gt; 0">+ <span t-out="op['delta']" t-options="money"/></t>
+                                    <t t-elif="op['delta'] &lt; 0">− <span t-out="-op['delta']" t-options="money"/></t>
+                                    <t t-else="">no change</t>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- terms + signature -->
+                <div class="o_qos_terms">
+                    <h3 class="o_qos_h3">Terms &amp; conditions</h3>
+                    <div t-if="not is_html_empty(doc.note)" t-field="doc.note"/>
+                    <div t-else="" class="o_qos_placeholder">
+                        <p>[Terms placeholder] Payment schedule, deposit, warranty, lead times and exclusions go here.</p>
+                        <p t-if="doc.validity_date">Pricing is valid until <t t-out="doc.validity_date" t-options="{'widget': 'date'}"/>. Equipment pricing is subject to manufacturer changes after that date.</p>
+                    </div>
+                </div>
+                <table class="o_qos_sign">
+                    <tr>
+                        <td>
+                            <div class="o_qos_label">Accepted by</div>
+                            <t t-if="doc.signature">
+                                <img t-att-src="image_data_uri(doc.signature)" class="o_qos_sig_img"/>
+                                <div t-out="doc.signed_by"/>
+                                <div class="o_qos_muted" t-out="doc.signed_on" t-options="{'widget': 'date'}"/>
+                            </t>
+                            <t t-else="">
+                                <div class="o_qos_sig_line"/>
+                                <div class="o_qos_muted">Signature</div>
+                                <div class="o_qos_sig_line"/>
+                                <div class="o_qos_muted">Printed name &amp; title</div>
+                            </t>
+                        </td>
+                        <td>
+                            <div class="o_qos_label">Date</div>
+                            <div class="o_qos_sig_line"/>
+                            <div class="o_qos_label o_qos_mt">For <t t-out="doc.company_id.name"/></div>
+                            <div class="o_qos_sig_line"/>
+                            <div class="o_qos_muted" t-out="doc.user_id.name"/>
+                        </td>
+                    </tr>
+                </table>
+            </div>
+        </t>
+    </template>
+</odoo>

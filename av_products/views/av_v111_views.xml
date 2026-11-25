@@ -1,0 +1,261 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!-- ================= v1.11 product page: picture finder, margin vs MAP, quotes using this product ======= -->
+    <record id="view_product_template_form_av_v111" model="ir.ui.view">
+        <field name="name">product.template.form.av.v111</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_form_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header" position="inside">
+                <button name="action_av_image_looks_right" type="object" string="Looks right"
+                        class="btn-primary o_av_primary" invisible="not av_image_check"/>
+                <button name="action_av_image_upload" type="object" string="Upload image" invisible="not id"/>
+                <button name="action_av_image_find_again" type="object" string="Find image again"
+                        invisible="not id or av_image_state in ('queued', 'searching')"/>
+            </xpath>
+            <xpath expr="//div[@name='button_box']" position="inside">
+                <button name="action_av_open_quotes" type="object" class="oe_stat_button" icon="fa-file-text-o"
+                        invisible="not av_quote_count">
+                    <field name="av_quote_count" widget="statinfo" string="Quotes"/>
+                </button>
+            </xpath>
+            <xpath expr="//sheet" position="before">
+                <div class="alert o_av_image_banner mb-0 d-flex flex-wrap align-items-center gap-2" role="alert" invisible="not av_image_check">
+                    <i class="fa fa-picture-o fa-2x me-2" title="Check this image" role="img" aria-label="Check this image"/>
+                    <div class="flex-grow-1">
+                        <b class="fs-5">Check this image</b><br/>
+                        Grok Bot was not completely sure this picture is the right product
+                        (match <field name="av_image_confidence" class="d-inline" readonly="1"/>%).
+                        <span invisible="not av_image_note"><field name="av_image_note" class="d-inline" readonly="1"/></span>
+                    </div>
+                    <button name="action_av_image_looks_right" type="object" string="Looks right" class="btn btn-light"/>
+                    <button name="action_av_image_upload" type="object" string="Upload image" class="btn btn-outline-light"/>
+                    <button name="action_av_image_find_again" type="object" string="Find again" class="btn btn-outline-light"/>
+                </div>
+            </xpath>
+            <xpath expr="//notebook" position="inside">
+                <page string="Picture &amp; Web Page" name="av_picture">
+                    <group>
+                        <group string="Product page">
+                            <field name="av_product_url" widget="url"/>
+                            <field name="av_image_source"/>
+                            <field name="av_image_source_url" widget="url"/>
+                            <field name="av_image_confidence"/>
+                            <field name="av_image_check"/>
+                        </group>
+                        <group string="Image search">
+                            <field name="av_image_state" readonly="1"/>
+                            <field name="av_image_note" readonly="1"/>
+                            <field name="av_image_searched" readonly="1"/>
+                        </group>
+                    </group>
+                    <group string="Help Grok Bot find it">
+                        <field name="av_image_hint" nolabel="1" colspan="2"
+                               placeholder="e.g. the white version, the rack-mount kit, or paste the right product page URL"/>
+                    </group>
+                    <div class="d-flex gap-2">
+                        <button name="action_av_image_find_again" type="object" string="Find again" class="btn-primary"
+                                icon="fa-search" invisible="av_image_state in ('queued', 'searching')"/>
+                        <span class="text-muted align-self-center" invisible="av_image_state not in ('queued', 'searching')">
+                            Grok Bot will search on its next run (usually within a few minutes).
+                        </span>
+                        <button name="action_av_image_upload" type="object" string="Upload image" icon="fa-upload"/>
+                    </div>
+                </page>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_product_template_form_av_v111_margin" model="ir.ui.view">
+        <field name="name">product.template.form.av.v111.margin</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="av_products.view_product_template_form_av_products"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='av_msrp']" position="after">
+                <field name="av_map"/>
+                <field name="av_margin_label" string="Margin" decoration-bf="1"
+                       help="Margin of the quote cost against MAP when a vendor reports a MAP, otherwise against MSRP."/>
+            </xpath>
+            <xpath expr="//field[@name='av_vendor_pricing_ids']/list/field[@name='msrp']" position="after">
+                <field name="margin_pct" optional="show"/>
+                <field name="margin_basis" optional="show"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="view_av_vendor_pricing_form_v111" model="ir.ui.view">
+        <field name="name">av.vendor.pricing.form.v111</field>
+        <field name="model">av.vendor.pricing</field>
+        <field name="inherit_id" ref="av_products.view_av_vendor_pricing_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='margin_vs_msrp_pct']" position="replace">
+                <field name="margin_pct"/>
+                <field name="margin_basis"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- catalog list: picture thumbnail + check flag -->
+    <record id="view_av_catalog_list_v111" model="ir.ui.view">
+        <field name="name">product.template.av.catalog.list.v111</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="av_products.view_av_catalog_product_list"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='name']" position="before">
+                <field name="image_128" widget="image" options="{'size': [32, 32]}" string="Picture" optional="show"/>
+            </xpath>
+            <xpath expr="//field[@name='av_msrp']" position="after">
+                <field name="av_image_check" string="Check image" optional="show" widget="boolean" readonly="1"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- ================= quotes: approval buttons, open product from a line, PDF pictures ================= -->
+    <record id="view_sale_order_form_av_v111" model="ir.ui.view">
+        <field name="name">sale.order.form.av.v111</field>
+        <field name="model">sale.order</field>
+        <field name="inherit_id" ref="av_products.view_sale_order_form_av_quote"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header/button[@name='action_av_open_builder'][1]" position="attributes">
+                <attribute name="class">btn-secondary o_av_keep</attribute>
+            </xpath>
+            <xpath expr="//header/button[@name='action_av_open_builder'][2]" position="attributes">
+                <attribute name="class">o_av_keep</attribute>
+            </xpath>
+            <xpath expr="//header" position="inside">
+                <button name="action_av_send_for_approval" type="object" string="Send to client for approval"
+                        class="btn-primary o_av_primary" invisible="state != 'draft'"/>
+                <button name="action_av_mark_approved" type="object" string="Mark manually approved"
+                        class="btn-primary o_av_primary" invisible="state != 'sent'"
+                        confirm="Mark this quote as approved by the client (confirms it as a sales order)?"/>
+                <button name="action_av_mark_approved" type="object" string="Mark manually approved"
+                        invisible="state != 'draft'"
+                        confirm="Mark this quote as approved by the client (confirms it as a sales order)?"/>
+            </xpath>
+            <xpath expr="//button[@id='send_by_email_primary']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="//button[@id='action_confirm']" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="//header/button[@name='action_confirm'][not(@id)]" position="attributes">
+                <attribute name="invisible">1</attribute>
+            </xpath>
+            <xpath expr="//field[@name='order_line']/list/field[@name='product_template_id']" position="after">
+                <button name="action_av_open_product" type="object" icon="fa-external-link" title="Open this product"
+                        invisible="not product_id"/>
+            </xpath>
+            <xpath expr="//field[@name='av_pdf_grouping']" position="after">
+                <field name="av_pdf_images"/>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- price list import: the next step is the primary (top right) -->
+    <record id="view_av_pricelist_inbox_form_v111" model="ir.ui.view">
+        <field name="name">av.pricelist.inbox.form.v111</field>
+        <field name="model">av.pricelist.inbox</field>
+        <field name="inherit_id" ref="av_products.view_av_pricelist_inbox_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//header/button[@name='action_approve']" position="attributes">
+                <attribute name="class">btn-primary o_av_primary</attribute>
+            </xpath>
+            <xpath expr="//header/button[@name='action_refresh']" position="attributes">
+                <attribute name="class">btn-primary o_av_primary</attribute>
+            </xpath>
+            <xpath expr="//header/button[@name='action_open_new']" position="attributes">
+                <attribute name="class">btn-primary o_av_primary</attribute>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- vendor pricing form: same layout -->
+    <record id="ir_cron_av_image_bridge" model="ir.cron">
+        <field name="name">AV Library: product picture search (Grok Bot bridge)</field>
+        <field name="model_id" ref="product.model_product_template"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_av_image_bridge()</field>
+        <field name="interval_number">2</field>
+        <field name="interval_type">minutes</field>
+        <field name="active" eval="True"/>
+    </record>
+
+    <record id="view_av_image_upload_wizard" model="ir.ui.view">
+        <field name="name">av.image.upload.wizard.form</field>
+        <field name="model">av.image.upload.wizard</field>
+        <field name="arch" type="xml">
+            <form string="Upload product image">
+                <group>
+                    <field name="product_tmpl_id" readonly="1"/>
+                    <field name="image" widget="image" options="{'size': [240, 240]}"/>
+                    <field name="product_url" widget="url"/>
+                </group>
+                <footer>
+                    <button name="action_save" type="object" string="Save image" class="btn-primary"/>
+                    <button special="cancel" string="Cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <!-- ================= menus (hide, never delete) ================= -->
+    <record id="menu_av_root" model="ir.ui.menu">
+        <field name="action" ref="av_products.action_av_quotes"/>
+        <field name="sequence">35</field>
+    </record>
+    <record id="menu_av_dashboard" model="ir.ui.menu"><field name="active" eval="False"/></record>
+    <record id="menu_av_quotes_root" model="ir.ui.menu"><field name="sequence">1</field></record>
+    <record id="menu_av_catalog_root" model="ir.ui.menu">
+        <field name="name">Products</field><field name="sequence">2</field>
+    </record>
+    <menuitem id="menu_av_pricelists_root" name="Price Lists" parent="menu_av_root" sequence="3"/>
+    <menuitem id="menu_av_settings_root" name="Settings" parent="menu_av_root" sequence="9"/>
+
+    <record id="menu_av_pricelist_import" model="ir.ui.menu">
+        <field name="parent_id" ref="menu_av_pricelists_root"/><field name="sequence">1</field>
+    </record>
+    <record id="menu_av_pricelist_inbox" model="ir.ui.menu">
+        <field name="parent_id" ref="menu_av_pricelists_root"/><field name="sequence">2</field>
+    </record>
+    <record id="menu_av_library_import_sessions" model="ir.ui.menu">
+        <field name="name">Past Imports</field>
+        <field name="parent_id" ref="menu_av_pricelists_root"/><field name="sequence">3</field>
+    </record>
+
+    <record id="menu_av_quote_defaults" model="ir.ui.menu">
+        <field name="parent_id" ref="menu_av_settings_root"/><field name="sequence">1</field>
+    </record>
+    <record id="menu_av_product_recommendation" model="ir.ui.menu">
+        <field name="parent_id" ref="menu_av_settings_root"/><field name="sequence">2</field>
+    </record>
+    <record id="menu_av_category" model="ir.ui.menu">
+        <field name="parent_id" ref="menu_av_settings_root"/><field name="sequence">3</field>
+    </record>
+    <record id="menu_av_manufacturer" model="ir.ui.menu">
+        <field name="parent_id" ref="menu_av_settings_root"/><field name="sequence">4</field>
+    </record>
+    <record id="menu_av_equipment_type" model="ir.ui.menu">
+        <field name="parent_id" ref="menu_av_settings_root"/><field name="sequence">5</field>
+    </record>
+    <record id="menu_av_connector_type" model="ir.ui.menu">
+        <field name="parent_id" ref="menu_av_settings_root"/><field name="sequence">6</field>
+    </record>
+    <record id="menu_av_vendor_import_profiles" model="ir.ui.menu">
+        <field name="parent_id" ref="menu_av_settings_root"/><field name="sequence">7</field>
+    </record>
+
+    <!-- old import tools: hidden, still installed -->
+    <record id="menu_av_product_import_root" model="ir.ui.menu"><field name="active" eval="False"/></record>
+    <record id="menu_av_vendor_price_list_import" model="ir.ui.menu"><field name="active" eval="False"/></record>
+
+    <!-- shared shortcuts -->
+    <menuitem id="menu_av_sales_catalog" name="AV Catalog" parent="sale.sale_menu_root"
+              action="av_products.action_av_catalog_products" sequence="1"/>
+    <!-- Sales clutter: developer-mode only (not deleted, nothing uninstalled) -->
+    <record id="sale.menu_sale_invoicing" model="ir.ui.menu">
+        <field name="groups_id" eval="[(6, 0, [ref('base.group_no_one')])]"/>
+    </record>
+    <record id="sale.report_sales_team" model="ir.ui.menu">
+        <field name="groups_id" eval="[(6, 0, [ref('base.group_no_one')])]"/>
+    </record>
+</odoo>

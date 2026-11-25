@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="av_products.PricelistDropField">
+        <div class="o_av_pricelist_drop w-100">
+            <div t-if="!props.readonly"
+                 t-attf-class="o_av_drop_box {{ dropState.over ? 'o_av_drop_over' : '' }}"
+                 t-on-dragover="onDragOver" t-on-dragenter="onDragOver"
+                 t-on-dragleave="onDragLeave" t-on-drop="onDrop">
+                <FileInput multiUpload="true"
+                           onUpload.bind="onFileUploaded"
+                           resModel="props.record.resModel"
+                           resId="props.record.resId or 0">
+                    <div class="o_av_drop_inner">
+                        <i t-if="!dropState.busy" class="fa fa-cloud-upload fa-3x"/>
+                        <i t-else="" class="fa fa-spinner fa-spin fa-3x"/>
+                        <div class="o_av_drop_title">Drop the price list here</div>
+                        <div class="text-muted">PDF, Excel, CSV or a saved e-mail - as-is, no reformatting. Or click to choose.</div>
+                    </div>
+                </FileInput>
+            </div>
+            <div class="o_attachments mt-2">
+                <t t-foreach="files" t-as="file" t-key="file_index">
+                    <t t-call="web.Many2ManyBinaryField.attachment_preview"/>
+                </t>
+            </div>
+        </div>
+    </t>
+</templates>

@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!-- v1.10: flagged price-list row pop-up. v1.10.1: opened by the orange "Why?" button. Import-job data only: part number, reason, prices, Skip / Import.
+         Deliberately has NO description field. -->
+    <record id="view_av_pricelist_inbox_line_flag" model="ir.ui.view">
+        <field name="name">av.pricelist.inbox.line.flag</field>
+        <field name="model">av.pricelist.inbox.line</field>
+        <field name="priority">99</field>
+        <field name="arch" type="xml">
+            <form string="Flagged row" create="0" edit="0" delete="0">
+                <field name="reviewed" invisible="1"/>
+                <field name="flag_left" invisible="1"/>
+                <field name="inbox_block" invisible="1"/>
+                <field name="inbox_state" invisible="1"/>
+                <sheet>
+                    <div class="d-flex align-items-center">
+                        <h2 class="text-warning mb-0"><i class="fa fa-flag me-2" title="Needs a look" role="img" aria-label="Needs a look"/><field name="mpn" readonly="1" class="d-inline"/></h2>
+                        <span class="ms-auto badge text-bg-light fs-6" invisible="not flag_position">Flagged row <field name="flag_position" class="d-inline"/></span>
+                    </div>
+                    <div class="alert alert-success mt-3 mb-0 o_av_flag_done" role="status" invisible="flag_left">
+                        <b>All flagged rows are reviewed.</b> <field name="inbox_included_count" class="d-inline"/> row(s) will import.
+                        <span invisible="not inbox_block"><br/>Before you can import: <field name="inbox_block" class="d-inline"/></span>
+                    </div>
+                    <div class="alert alert-info mt-3 mb-0" role="status" invisible="not reviewed or not flag_left">
+                        You already answered this row. <field name="flag_left" class="d-inline"/> flagged row(s) still need a look.
+                    </div>
+                    <div class="alert alert-warning mt-3" role="alert">
+                        <field name="flag_reason" readonly="1" nolabel="1"/>
+                    </div>
+                    <group>
+                        <field name="dealer_cost" string="Cost in this price list" readonly="1"/>
+                        <field name="current_cost" string="Current cost" readonly="1" invisible="not current_cost"/>
+                        <field name="cost_change" string="Change %" readonly="1" invisible="not current_cost"/>
+                        <field name="prompt_pay_cost" string="Prompt pay" readonly="1" invisible="not prompt_pay_cost"/>
+                        <field name="map_price" string="MAP" readonly="1" invisible="not map_price"/>
+                        <field name="msrp" string="MSRP" readonly="1" invisible="not msrp"/>
+                    </group>
+                </sheet>
+                <footer>
+                    <button name="action_flag_approve" type="object" string="All reviewed — Approve &amp; Import"
+                            class="btn-primary o_av_flag_approve" data-hotkey="a"
+                            invisible="flag_left or inbox_block or inbox_state != 'preview'"
+                            confirm="Import the ticked rows into the catalog now?"/>
+                    <button name="action_flag_import" type="object" string="Import" class="btn-primary o_av_flag_import" data-hotkey="i"
+                            invisible="not flag_left or reviewed"/>
+                    <button name="action_flag_skip" type="object" string="Skip" class="btn-secondary o_av_flag_skip" data-hotkey="s"
+                            invisible="not flag_left or reviewed"/>
+                    <button name="action_flag_import" type="object" string="Change to Import" class="btn-secondary o_av_flag_import"
+                            invisible="not reviewed"/>
+                    <button name="action_flag_skip" type="object" string="Change to Skip" class="btn-secondary o_av_flag_skip"
+                            invisible="not reviewed"/>
+                    <button name="action_flag_next" type="object" string="Next flagged row" class="btn-secondary o_av_flag_next"
+                            data-hotkey="n" invisible="not flag_left or (flag_left == 1 and not reviewed)"/>
+                    <button name="action_flag_back" type="object" string="Back to the list" class="btn-link o_av_flag_back"
+                            data-hotkey="b"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

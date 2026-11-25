@@ -1,0 +1,31 @@
+<odoo>
+    <record id="view_av_equipment_type_tree" model="ir.ui.view">
+        <field name="name">av.equipment.type.tree</field>
+        <field name="model">av.equipment.type</field>
+        <field name="arch" type="xml">
+            <list class="o_av_screen">
+                <field name="name"/>
+                <field name="category_id"/>
+                <field name="notes"/>
+                <field name="active"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_av_equipment_type_form" model="ir.ui.view">
+        <field name="name">av.equipment.type.form</field>
+        <field name="model">av.equipment.type</field>
+        <field name="arch" type="xml">
+            <form class="o_av_screen">
+                <sheet>
+                    <group>
+                        <field name="name"/>
+                        <field name="category_id"/>
+                        <field name="notes"/>
+                        <field name="active"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+</odoo>

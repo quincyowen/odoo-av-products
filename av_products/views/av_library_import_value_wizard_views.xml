@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_av_library_import_value_wizard_form" model="ir.ui.view">
+        <field name="name">av.library.import.value.wizard.form</field>
+        <field name="model">av.library.import.value.wizard</field>
+        <field name="arch" type="xml">
+            <form class="o_av_screen" string="Fix Imported Value">
+                <sheet>
+                    <group>
+                        <field name="map_line_id" invisible="1"/>
+                        <field name="use_connector_direction" invisible="1"/>
+                        <field name="source_column" readonly="1"/>
+                        <field name="target_field" readonly="1"/>
+                        <field name="original_value" readonly="1"/>
+                        <field name="current_value" readonly="1"/>
+                    </group>
+
+                    <group string="Value to Use">
+                        <field name="value_text" invisible="use_connector_direction"/>
+                        <field name="connector_direction" invisible="not use_connector_direction"/>
+                    </group>
+                </sheet>
+
+                <footer>
+                    <button name="action_apply"
+                            type="object"
+                            string="Save Value"
+                            class="btn-primary"/>
+                    <button string="Cancel"
+                            class="btn-secondary"
+                            special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+</odoo>

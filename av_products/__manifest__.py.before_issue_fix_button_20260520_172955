@@ -1,0 +1,42 @@
+{
+    'name': 'AV Library',
+    'version': '1.0',
+    'summary': 'Custom AV library and product extensions',
+    'category': 'Inventory',
+    'author': 'Quincy Owen Solutions, LLC',
+    'license': 'LGPL-3',
+
+    'depends': [
+        'product',
+    ],
+
+
+    'assets': {
+        'web.assets_backend': [
+            'av_products/static/src/css/av_import_wizard.css',
+        ],
+    },
+
+    'data': [
+        'security/ir.model.access.csv',
+
+        'views/av_category_views.xml',
+        'views/av_manufacturer_views.xml',
+        'views/av_equipment_type_views.xml',
+        'views/av_connector_type_views.xml',
+
+        'views/av_manufacturer_menu.xml',
+        'views/av_category_menu.xml',
+        'views/av_equipment_type_menu.xml',
+        'views/av_connector_type_menu.xml',
+
+        'views/product_template_views.xml',
+        'views/av_product_import_wizard_views.xml',
+        'views/av_library_dashboard_views.xml',
+        'views/av_library_import_value_wizard_views.xml',
+        'views/av_library_import_session_views.xml',
+    ],
+
+    'installable': True,
+    'application': True,
+}

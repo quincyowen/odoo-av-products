@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-inherit="web.StatusBarButtons" t-inherit-mode="extension">
+        <xpath expr="//div[hasclass('o_statusbar_buttons')]" position="attributes">
+            <attribute name="t-if">!props.avLayout</attribute>
+        </xpath>
+        <xpath expr="//div[hasclass('o_statusbar_buttons')]" position="after">
+            <div t-else="" class="o_statusbar_buttons o_av_actions d-flex align-items-center gap-1">
+                <t t-foreach="avKeepSlots" t-as="slot" t-key="slot"><t t-slot="{{ slot }}"/></t>
+                <Dropdown t-if="avOtherSlots.length" position="'bottom-end'">
+                    <button type="button" class="btn btn-secondary o_av_other_actions">Other actions <i class="fa fa-caret-down ms-1" title="More"/></button>
+                    <t t-set-slot="content">
+                        <t t-foreach="avOtherSlots" t-as="slot" t-key="slot">
+                            <DropdownItem class="'o-dropdown-item-unstyled-button'"><t t-slot="{{ slot }}"/></DropdownItem>
+                        </t>
+                    </t>
+                </Dropdown>
+                <t t-foreach="avPrimarySlots" t-as="slot" t-key="slot"><span class="o_av_primary_wrap"><t t-slot="{{ slot }}"/></span></t>
+            </div>
+        </xpath>
+    </t>
+</templates>

@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="av_products.AvDescField">
+        <div t-attf-class="o_av_desc_field {{ showDisplay ? 'o_av_desc_display' : '' }}">
+            <t t-if="showDisplay">
+                <span class="o_av_desc_short" t-ref="short" t-att-title="isLong ? null : text" t-out="firstLine"/>
+                <a t-if="isLong" href="#" class="o_av_desc_more" title="Read the full description" t-on-click="seeMore">See more</a>
+            </t>
+            <t t-else="">
+                <textarea class="o_input o_av_desc_edit" rows="2" t-ref="edit" t-att-value="text" t-on-input="onInput" t-on-change="onChange"/>
+            </t>
+        </div>
+    </t>
+    <t t-name="av_products.AvDescDialog">
+        <Dialog title="props.title" size="'md'">
+            <div class="o_av_desc_full" t-out="props.text"/>
+            <t t-set-slot="footer">
+                <button class="btn btn-primary" t-on-click="props.close">Close</button>
+            </t>
+        </Dialog>
+    </t>
+</templates>

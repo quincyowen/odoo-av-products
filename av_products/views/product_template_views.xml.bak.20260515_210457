@@ -1,0 +1,85 @@
+<odoo>
+    <record id="view_product_template_form_av" model="ir.ui.view">
+        <field name="name">product.template.form.av</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_only_form_view"/>
+
+        <field name="arch" type="xml">
+            <xpath expr="//sheet/notebook" position="inside">
+
+                <page string="AV Information">
+
+                    <group string="General AV Info">
+                        <field name="av_manufacturer_id"/>
+                        <field name="av_equipment_type_id"/>
+                        <field name="av_mpn"/>
+                        <field name="av_customer_descriptor"/>
+                        <field name="av_short_description"/>
+                    </group>
+
+                    <group string="Lifecycle and Documentation">
+                        <field name="av_lifecycle_status"/>
+                        <field name="av_proposal_visible"/>
+                        <field name="av_datasheet_url"/>
+                        <field name="av_support_url"/>
+                    </group>
+
+                    <group string="Physical Specs">
+                        <field name="av_rack_units"/>
+                        <field name="av_power_draw_watts"/>
+                        <field name="av_width_in"/>
+                        <field name="av_width_cm"/>
+                        <field name="av_height_in"/>
+                        <field name="av_height_cm"/>
+                        <field name="av_depth_in"/>
+                        <field name="av_depth_cm"/>
+                        <field name="av_weight_lb"/>
+                        <field name="av_weight_kg"/>
+                    </group>
+
+                    <group string="Network Capabilities">
+                        <field name="av_networked"/>
+                        <field name="av_network_port_count"/>
+                        <field name="av_poe_powered"/>
+                        <field name="av_poe_wattage"/>
+                        <field name="av_dante_enabled"/>
+                        <field name="av_ndi_enabled"/>
+                    </group>
+
+                    <group string="Infrastructure">
+                        <field name="av_redundant_psu"/>
+                        <field name="av_cooling_required"/>
+                    </group>
+
+                    <group string="Connectors">
+                        <field name="av_connector_line_ids">
+                            <list editable="bottom">
+                                <field name="direction"/>
+                                <field name="connector_type_id"/>
+                                <field name="quantity"/>
+                                <field name="notes"/>
+                            </list>
+                        </field>
+                    </group>
+
+                    <group string="Vendor Pricing">
+                        <field name="av_vendor_pricing_ids">
+                            <list editable="bottom">
+                                <field name="vendor_id"/>
+                                <field name="vendor_sku"/>
+                                <field name="dealer_cost"/>
+                                <field name="prompt_pay_cost"/>
+                                <field name="map_price"/>
+                                <field name="msrp"/>
+                                <field name="lead_time_days"/>
+                                <field name="availability"/>
+                            </list>
+                        </field>
+                    </group>
+
+                </page>
+
+            </xpath>
+        </field>
+    </record>
+</odoo>

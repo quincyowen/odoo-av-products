@@ -1,0 +1,351 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!-- Preview lines (editable list inside the inbox form) -->
+    <record id="view_av_pricelist_inbox_line_list" model="ir.ui.view">
+        <field name="name">av.pricelist.inbox.line.list</field>
+        <field name="model">av.pricelist.inbox.line</field>
+        <field name="arch" type="xml">
+            <list class="o_av_screen" editable="bottom" create="0"
+                  decoration-success="match_status == 'matched'"
+                  decoration-info="match_status == 'new'"
+                  decoration-warning="match_status == 'ambiguous'"
+                  decoration-danger="match_status == 'invalid'"
+                  decoration-muted="not include"
+                  decoration-bf="needs_review">
+                <field name="sequence" column_invisible="1"/>
+                <field name="include" widget="boolean_toggle"/>
+                <field name="match_status" widget="badge"
+                       decoration-success="match_status == 'matched'"
+                       decoration-info="match_status == 'new'"
+                       decoration-warning="match_status == 'ambiguous'"
+                       decoration-danger="match_status == 'invalid'"/>
+                <button name="action_open_flag" type="object" string="Why?" class="btn btn-sm btn-warning o_av_why_btn"
+                        title="Why does this row need a look? Click to see the reason" invisible="not flagged"/>
+                <field name="flagged" column_invisible="1"/>
+                <field name="why" string="Why flagged / note" class="o_av_why" optional="hide"
+                       decoration-warning="needs_review or match_status in ('ambiguous', 'invalid')"
+                       decoration-bf="needs_review or match_status in ('ambiguous', 'invalid')"/>
+                <field name="review_rank" column_invisible="1"/>
+                <field name="manufacturer"/>
+                <field name="mpn"/>
+                <field name="vendor_sku" optional="show"/>
+                <field name="product_name" optional="hide"/>
+                <field name="description" optional="show" widget="av_desc" options="{'list': true}" readonly="1" width="260px"/>
+                <field name="dealer_cost"/>
+                <field name="current_cost" optional="show"/>
+                <field name="cost_change" optional="show"
+                       decoration-danger="cost_change &gt; 0" decoration-success="cost_change &lt; 0"/>
+                <field name="prompt_pay_cost" optional="hide"/>
+                <field name="map_price" optional="show"/>
+                <field name="map_no_advertise" optional="show" string="No adv." widget="boolean" readonly="1"/>
+                <field name="msrp" optional="show"/>
+                <field name="qty_on_hand" optional="show"/>
+                <field name="stock_status" optional="show"/>
+                <field name="availability" optional="hide"/>
+                <field name="lead_time_days" optional="hide"/>
+                <field name="moq" optional="hide"/>
+                <field name="vendor_url" optional="hide" widget="url"/>
+                <field name="product_id" optional="show"/>
+                <field name="manufacturer_id" optional="hide"/>
+                <field name="needs_review" optional="hide" widget="boolean" readonly="1" string="Review (unsure)"/>
+                <field name="section" optional="show"/>
+                <field name="match_note" optional="show"/>
+                <field name="confidence" optional="show"/>
+                <field name="parse_note" optional="hide" string="Read Note (raw)"/>
+                <field name="source_line" optional="hide"/>
+                <field name="source_file" optional="hide"/>
+                <field name="notes" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_av_pricelist_inbox_line_search" model="ir.ui.view">
+        <field name="name">av.pricelist.inbox.line.search</field>
+        <field name="model">av.pricelist.inbox.line</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="mpn"/>
+                <field name="manufacturer"/>
+                <field name="description"/>
+                <filter name="matched" string="Matched" domain="[('match_status', '=', 'matched')]"/>
+                <filter name="new" string="New Products" domain="[('match_status', '=', 'new')]"/>
+                <filter name="look" string="Need a Look" domain="[('match_status', 'in', ('ambiguous', 'invalid'))]"/>
+                <separator/>
+                <filter name="included" string="Will Import" domain="[('include', '=', True)]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_av_pricelist_inbox_lines" model="ir.actions.act_window">
+        <field name="name">Preview Lines</field>
+        <field name="res_model">av.pricelist.inbox.line</field>
+        <field name="view_mode">list</field>
+        <field name="domain">[('inbox_id', '=', active_id)]</field>
+        <field name="context">{}</field>
+    </record>
+
+    <!-- Inbox form: the one screen Judson uses -->
+    <record id="view_av_pricelist_inbox_form" model="ir.ui.view">
+        <field name="name">av.pricelist.inbox.form</field>
+        <field name="model">av.pricelist.inbox</field>
+        <field name="arch" type="xml">
+            <form class="o_av_screen" string="Import Price List">
+                <header>
+                    <button name="action_approve" type="object" string="Approve &amp; Import" class="btn-primary"
+                            invisible="state != 'preview'"
+                            confirm="Import the ticked rows into the catalog now?"/>
+                    <button name="action_dry_run" type="object" string="Check Changes First"
+                            invisible="state != 'preview'"/>
+                    <button name="action_refresh" type="object" string="Refresh" icon="fa-refresh"
+                            invisible="state != 'queued'"/>
+                    <button name="action_queue" type="object" string="Ask Grok Bot to Re-read"
+                            invisible="state not in ('preview', 'error', 'queued')"/>
+                    <button name="action_discard" type="object" string="Discard"
+                            invisible="state in ('draft', 'done')"
+                            confirm="Throw away this preview and the dropped file?"/>
+                    <button name="action_open_new" type="object" string="Import Another" icon="fa-plus"
+                            invisible="state != 'done'"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,queued,preview,done"/>
+                </header>
+                <sheet>
+                    <div class="oe_title">
+                        <h1><field name="name" placeholder="Price list"/></h1>
+                    </div>
+                    <div class="alert alert-info" role="status" invisible="state != 'queued' or bot_status">
+                        <i class="fa fa-spinner fa-spin me-2"/>
+                        Grok Bot is reading this file. This page refreshes on its own; you can also leave and come back.
+                    </div>
+                    <div class="alert alert-info" role="status" invisible="state != 'queued' or not bot_status">
+                        <i class="fa fa-search me-2" title="Closer look"/>
+                        <b>Grok Bot is taking a closer look.</b> This file needs a careful read, so Grok Bot is mapping it
+                        by hand instead of showing a rough guess. The preview appears here when it is ready.
+                        <field name="bot_status" invisible="1"/>
+                    </div>
+                    <div class="alert alert-danger" role="alert" invisible="state != 'preview' or not brand_missing_count">
+                        <i class="fa fa-exclamation-triangle me-2" title="Warning"/>
+                        <b>Brand missing on <field name="brand_missing_count" class="d-inline"/> row(s).</b>
+                        Grok Bot could not tell which brand they are. Set "Manufacturer (if whole file is one brand)"
+                        below, or type the brand on those rows, before approving.
+                    </div>
+                    <div class="alert alert-warning" role="status" invisible="state != 'preview' or not review_count">
+                        <field name="review_count" class="d-inline"/> row(s) are marked <b>Review</b> (Grok Bot was not sure) and start unticked.
+                        Click the orange <b>Why?</b> on a row to see the reason, then Skip or Import it.
+                        <button name="action_preview_filter" type="object" context="{'av_filter': 'look', 'av_filter_force': True}"
+                                string="Show the rows that need a look" class="btn btn-sm btn-warning ms-2 o_av_banner_look"
+                                title="Show only the rows that need a look" invisible="preview_filter == 'look'"/>
+                    </div>
+                    <div class="alert alert-warning" role="alert" invisible="state != 'error'">
+                        Grok Bot could not read price rows from this file. See the notes below, then
+                        "Ask Grok Bot to Re-read" or drop a different file.
+                    </div>
+                    <div class="alert alert-warning" role="alert" invisible="state != 'preview' or vendor_id">
+                        Pick the vendor this price list came from<span invisible="not vendor_guess"> (Grok Bot thinks
+                        it is <b><field name="vendor_guess" class="d-inline"/></b>)</span>, then approve.
+                        <button name="action_create_vendor" type="object" class="btn btn-link p-0 ms-2"
+                                string="Create this vendor" invisible="not vendor_guess"/>
+                    </div>
+                    <field name="attachment_ids" widget="av_pricelist_drop" nolabel="1"
+                           readonly="state not in ('draft',)"/>
+                    <group invisible="state != 'draft'">
+                        <field name="pasted_text" placeholder="...or paste a dealer e-mail / text with part numbers and prices"/>
+                    </group>
+                    <group>
+                        <group>
+                            <field name="vendor_id" readonly="state == 'done'"
+                                   context="{'default_supplier_rank': 1, 'default_is_company': True}"/>
+                            <field name="default_manufacturer_id" readonly="state == 'done'"/>
+                            <field name="manufacturer_guess" invisible="not manufacturer_guess or default_manufacturer_id"/>
+                        </group>
+                        <group>
+                            <field name="create_new_products" readonly="state == 'done'"/>
+                            <field name="profile_id" readonly="state == 'done'" options="{'no_create': True}"/>
+                            <field name="parser" invisible="not parser"/>
+                            <field name="confidence" invisible="not parser"/>
+                        </group>
+                    </group>
+                    <div class="d-flex flex-wrap gap-3 mb-2" invisible="state not in ('preview', 'done')">
+                        <field name="preview_filter" invisible="1"/>
+                        <button name="action_preview_filter" type="object" context="{'av_filter': 'all'}"
+                                class="btn btn-sm text-bg-secondary o_av_stat_chip fs-6" title="Show only these rows in the Preview (click again to show all)"
+                                invisible="preview_filter == 'all'"><span>Rows: <field name="line_count" class="d-inline"/></span></button>
+                        <button name="action_preview_filter" type="object" context="{'av_filter': 'all'}"
+                                class="btn btn-sm text-bg-secondary o_av_stat_chip o_av_stat_chip_active fs-6" title="Showing only these rows: click to show all"
+                                invisible="preview_filter != 'all'"><i class="fa fa-filter me-1"/><span>Rows: <field name="line_count" class="d-inline"/></span></button>
+                        <button name="action_preview_filter" type="object" context="{'av_filter': 'matched'}"
+                                class="btn btn-sm text-bg-success o_av_stat_chip fs-6" title="Show only these rows in the Preview (click again to show all)"
+                                invisible="preview_filter == 'matched'"><span>Matched: <field name="matched_count" class="d-inline"/></span></button>
+                        <button name="action_preview_filter" type="object" context="{'av_filter': 'matched'}"
+                                class="btn btn-sm text-bg-success o_av_stat_chip o_av_stat_chip_active fs-6" title="Showing only these rows: click to show all"
+                                invisible="preview_filter != 'matched'"><i class="fa fa-filter me-1"/><span>Matched: <field name="matched_count" class="d-inline"/></span></button>
+                        <button name="action_preview_filter" type="object" context="{'av_filter': 'new'}"
+                                class="btn btn-sm text-bg-info o_av_stat_chip fs-6" title="Show only these rows in the Preview (click again to show all)"
+                                invisible="preview_filter == 'new'"><span>New products: <field name="new_count" class="d-inline"/></span></button>
+                        <button name="action_preview_filter" type="object" context="{'av_filter': 'new'}"
+                                class="btn btn-sm text-bg-info o_av_stat_chip o_av_stat_chip_active fs-6" title="Showing only these rows: click to show all"
+                                invisible="preview_filter != 'new'"><i class="fa fa-filter me-1"/><span>New products: <field name="new_count" class="d-inline"/></span></button>
+                        <button name="action_preview_filter" type="object" context="{'av_filter': 'look'}"
+                                class="btn btn-sm text-bg-warning o_av_stat_chip fs-6" title="Show only these rows in the Preview (click again to show all)"
+                                invisible="preview_filter == 'look'"><span>Need a look: <field name="ambiguous_count" class="d-inline"/></span></button>
+                        <button name="action_preview_filter" type="object" context="{'av_filter': 'look'}"
+                                class="btn btn-sm text-bg-warning o_av_stat_chip o_av_stat_chip_active fs-6" title="Showing only these rows: click to show all"
+                                invisible="preview_filter != 'look'"><i class="fa fa-filter me-1"/><span>Need a look: <field name="ambiguous_count" class="d-inline"/></span></button>
+                        <button name="action_preview_filter" type="object" context="{'av_filter': 'include'}"
+                                class="btn btn-sm text-bg-primary o_av_stat_chip fs-6" title="Show only these rows in the Preview (click again to show all)"
+                                invisible="preview_filter == 'include'"><span>Will import: <field name="included_count" class="d-inline"/></span></button>
+                        <button name="action_preview_filter" type="object" context="{'av_filter': 'include'}"
+                                class="btn btn-sm text-bg-primary o_av_stat_chip o_av_stat_chip_active fs-6" title="Showing only these rows: click to show all"
+                                invisible="preview_filter != 'include'"><i class="fa fa-filter me-1"/><span>Will import: <field name="included_count" class="d-inline"/></span></button>
+                        <button name="action_preview_filter" type="object" context="{'av_filter': 'price'}"
+                                class="btn btn-sm text-bg-light o_av_stat_chip fs-6" title="Show only these rows in the Preview (click again to show all)"
+                                invisible="preview_filter == 'price'"><span>Price changes: <field name="price_change_count" class="d-inline"/></span></button>
+                        <button name="action_preview_filter" type="object" context="{'av_filter': 'price'}"
+                                class="btn btn-sm text-bg-light o_av_stat_chip o_av_stat_chip_active fs-6" title="Showing only these rows: click to show all"
+                                invisible="preview_filter != 'price'"><i class="fa fa-filter me-1"/><span>Price changes: <field name="price_change_count" class="d-inline"/></span></button>
+                        <span class="align-self-center small text-muted" invisible="preview_filter in (False, 'all')">
+                            Showing <field name="preview_shown_count" class="d-inline"/> of <field name="line_count" class="d-inline"/> rows
+                            <button name="action_preview_filter" type="object" context="{'av_filter': 'all'}" string="Show all"
+                                    class="btn btn-sm btn-link p-0 ms-1 o_av_show_all"/>
+                        </span>
+                        <button name="action_include_all_new" type="object" string="Tick all new" class="btn btn-sm btn-link"
+                                invisible="state != 'preview'"/>
+                        <button name="action_exclude_all_new" type="object" string="Untick all new" class="btn btn-sm btn-link"
+                                invisible="state != 'preview'"/>
+                    </div>
+                    <notebook>
+                        <page string="Preview" name="preview" invisible="state not in ('preview', 'done')">
+                            <field name="preview_line_ids" readonly="state != 'preview'"
+                                   context="{'tree_view_ref': 'av_products.view_av_pricelist_inbox_line_list',
+                                             'list_view_ref': 'av_products.view_av_pricelist_inbox_line_list'}"/>
+                        </page>
+                        <page string="Result" name="result" invisible="not result_text">
+                            <field name="result_text" nolabel="1"/>
+                        </page>
+                        <page string="How Grok Bot Read It" name="notes" invisible="state in ('draft', 'queued')">
+                            <group>
+                                <field name="column_map_text"/>
+                                <field name="notes"/>
+                            </group>
+                        </page>
+                        <page string="Log" name="log" invisible="state in ('draft', 'queued')">
+                            <field name="log" nolabel="1"/>
+                            <group>
+                                <field name="job_id"/>
+                                <field name="queued_date"/>
+                                <field name="processed_date"/>
+                                <field name="done_date"/>
+                            </group>
+                        </page>
+                    </notebook>
+                    <!-- v1.10.2: the main next step, pinned to the bottom of the screen (phone too) -->
+                    <div class="o_av_actionbar" invisible="state != 'preview'">
+                        <div class="o_av_actionbar_counts">
+                            <b><field name="included_count" class="d-inline"/> will import</b>
+                            · <field name="reviewed_count" class="d-inline"/> reviewed
+                            · <span invisible="not still_look_count" class="o_av_actionbar_look"><field name="still_look_count" class="d-inline"/> still need a look</span><span invisible="still_look_count">0 still need a look</span>
+                        </div>
+                        <div class="o_av_actionbar_msg text-danger fw-bold" role="alert" invisible="not approval_block">
+                            <i class="fa fa-exclamation-circle me-1" title="Can't import yet" role="img" aria-label="Can't import yet"/>
+                            Can't import yet: <field name="approval_block" class="d-inline"/>
+                        </div>
+                        <div class="o_av_actionbar_msg text-muted small" invisible="approval_block or not still_look_count">
+                            Rows that still need a look stay out of the import unless you tick them.
+                        </div>
+                        <div class="o_av_actionbar_btns">
+                            <button name="action_review_next" type="object" string="Review next flagged row"
+                                    class="btn btn-outline-warning o_av_actionbar_next" invisible="not still_look_count"/>
+                            <field name="approval_block_kind" widget="av_jump_to_field" nolabel="1"
+                                   options="{'target': 'vendor_id', 'label': 'Pick the vendor'}"
+                                   invisible="approval_block_kind != 'vendor'"/>
+                            <button name="action_preview_filter" type="object" string="Show those rows"
+                                    context="{'av_filter': 'look', 'av_filter_force': True}" class="btn btn-warning"
+                                    invisible="approval_block_kind != 'ambiguous'"/>
+                            <button name="action_approve" type="object" string="Approve &amp; Import"
+                                    class="btn btn-primary btn-lg o_av_actionbar_approve" invisible="approval_block"
+                                    confirm="Import the ticked rows into the catalog now?"/>
+                        </div>
+                    </div>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_av_pricelist_inbox_list" model="ir.ui.view">
+        <field name="name">av.pricelist.inbox.list</field>
+        <field name="model">av.pricelist.inbox</field>
+        <field name="arch" type="xml">
+            <list class="o_av_screen" string="Price List Inbox"
+                  decoration-info="state == 'queued'" decoration-warning="state == 'preview'"
+                  decoration-danger="state == 'error'" decoration-muted="state == 'done'">
+                <field name="create_date" string="Dropped"/>
+                <field name="name"/>
+                <field name="vendor_id"/>
+                <field name="state" widget="badge"/>
+                <field name="line_count"/>
+                <field name="matched_count" optional="show"/>
+                <field name="new_count" optional="show"/>
+                <field name="confidence" optional="hide"/>
+                <field name="done_date" optional="show"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_av_pricelist_inbox_search" model="ir.ui.view">
+        <field name="name">av.pricelist.inbox.search</field>
+        <field name="model">av.pricelist.inbox</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="vendor_id"/>
+                <filter name="open" string="Open" domain="[('state', 'not in', ('done',))]"/>
+                <filter name="review" string="Ready to Review" domain="[('state', '=', 'preview')]"/>
+                <filter name="done" string="Imported" domain="[('state', '=', 'done')]"/>
+                <group expand="0" string="Group By">
+                    <filter name="by_vendor" string="Vendor" context="{'group_by': 'vendor_id'}"/>
+                    <filter name="by_state" string="Status" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- One click from the menu straight to an empty drop zone -->
+    <record id="action_av_pricelist_inbox_new" model="ir.actions.act_window">
+        <field name="name">Import Price List</field>
+        <field name="res_model">av.pricelist.inbox</field>
+        <field name="view_mode">form</field>
+        <field name="view_id" ref="view_av_pricelist_inbox_form"/>
+        <field name="target">current</field>
+    </record>
+
+    <record id="action_av_pricelist_inbox" model="ir.actions.act_window">
+        <field name="name">Price List Inbox</field>
+        <field name="res_model">av.pricelist.inbox</field>
+        <field name="view_mode">list,form</field>
+        <field name="context">{'search_default_open': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Drop a price list to get started</p>
+            <p>Use <b>Import Price List</b>, drop any vendor file as-is, and Grok Bot will read it for you.</p>
+        </field>
+    </record>
+
+    <menuitem id="menu_av_pricelist_import"
+              name="Import Price List"
+              parent="menu_av_root"
+              action="action_av_pricelist_inbox_new"
+              sequence="2"/>
+
+    <menuitem id="menu_av_pricelist_inbox"
+              name="Price List Inbox"
+              parent="menu_av_catalog_root"
+              action="action_av_pricelist_inbox"
+              sequence="0"/>
+
+    <record id="ir_cron_av_pricelist_collect" model="ir.cron">
+        <field name="name">AV Library: collect Grok Bot price-list results</field>
+        <field name="model_id" ref="model_av_pricelist_inbox"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_collect_results()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">minutes</field>
+        <field name="active" eval="True"/>
+    </record>
+</odoo>

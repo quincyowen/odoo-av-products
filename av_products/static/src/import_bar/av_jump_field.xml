@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="av_products.AvJumpToField">
+        <button type="button" class="btn btn-warning o_av_jump_btn" t-on-click="jump">
+            <i class="fa fa-arrow-up me-1" title="Go to the field" role="img" aria-label="Go to the field"/><t t-esc="label"/>
+        </button>
+    </t>
+</templates>

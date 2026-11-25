@@ -1,0 +1,192 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="view_av_vendor_import_profile_list" model="ir.ui.view">
+        <field name="name">av.vendor.import.profile.list</field>
+        <field name="model">av.vendor.import.profile</field>
+        <field name="arch" type="xml">
+            <list class="o_av_screen" string="Vendor Import Profiles">
+                <field name="name"/>
+                <field name="vendor_id"/>
+                <field name="vendor_type"/>
+                <field name="intake_method"/>
+                <field name="default_manufacturer_id" optional="show"/>
+                <field name="last_run_date"/>
+                <field name="run_count" optional="hide"/>
+                <button name="action_open_import_wizard" type="object" string="Import File" icon="fa-upload"
+                        invisible="intake_method != 'price_list'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_av_vendor_import_profile_search" model="ir.ui.view">
+        <field name="name">av.vendor.import.profile.search</field>
+        <field name="model">av.vendor.import.profile</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="vendor_id"/>
+                <filter string="Distributors" name="distributors" domain="[('vendor_type', '=', 'distributor')]"/>
+                <filter string="Direct" name="direct" domain="[('vendor_type', '=', 'direct')]"/>
+                <separator/>
+                <filter string="Archived" name="archived" domain="[('active', '=', False)]"/>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_av_vendor_import_profile_form" model="ir.ui.view">
+        <field name="name">av.vendor.import.profile.form</field>
+        <field name="model">av.vendor.import.profile</field>
+        <field name="arch" type="xml">
+            <form class="o_av_screen" string="Vendor Import Profile">
+                <header>
+                    <button name="action_open_import_wizard" type="object" string="Import Price List"
+                            class="btn-primary" invisible="intake_method != 'price_list'"/>
+                    <button name="action_detect_columns" type="object" string="Detect Columns From Sample"
+                            invisible="not sample_file"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_pricing" type="object" class="oe_stat_button" icon="fa-tags">
+                            <field name="pricing_count" widget="statinfo" string="Vendor Lines"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <div class="oe_title">
+                        <label for="name"/>
+                        <h1><field name="name" placeholder="e.g. ADI monthly price file"/></h1>
+                    </div>
+                    <group>
+                        <group string="Vendor">
+                            <field name="active" invisible="1"/>
+                            <field name="vendor_id" context="{'res_partner_search_mode': 'supplier', 'default_supplier_rank': 1}"/>
+                            <field name="vendor_type"/>
+                            <field name="intake_method"/>
+                        </group>
+                        <group string="File Layout" invisible="intake_method != 'price_list'">
+                            <field name="file_type"/>
+                            <field name="header_row"/>
+                            <field name="sheet_name" invisible="file_type == 'csv'"/>
+                            <field name="delimiter" invisible="file_type in ('xlsx', 'xls')"/>
+                            <field name="encoding" invisible="file_type in ('xlsx', 'xls')"/>
+                        </group>
+                        <group string="Matching &amp; Defaults">
+                            <field name="default_manufacturer_id"/>
+                            <field name="create_missing_manufacturers"/>
+                            <field name="create_missing_products"/>
+                            <field name="msrp_discount_pct"/>
+                            <field name="missing_item_action"/>
+                        </group>
+                        <group string="Sample File" invisible="intake_method != 'price_list'">
+                            <field name="sample_file" filename="sample_filename"/>
+                            <field name="sample_filename" invisible="1"/>
+                            <div class="text-muted" colspan="2">
+                                Upload one of this vendor's price files, then click
+                                "Detect Columns From Sample". Check the mapping below and save;
+                                it is reused for every future file from this vendor.
+                            </div>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Column Mapping" name="mapping">
+                            <field name="line_ids">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="source_column"/>
+                                    <field name="target_field"/>
+                                    <field name="sample_value"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Last Run" name="last_run">
+                            <group>
+                                <field name="last_run_date"/>
+                                <field name="run_count"/>
+                            </group>
+                            <field name="last_run_summary" nolabel="1"/>
+                        </page>
+                        <page string="Notes" name="notes">
+                            <field name="notes" nolabel="1" placeholder="Dealer portal URL, rep contact, how to download the file..."/>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_av_vendor_import_profiles" model="ir.actions.act_window">
+        <field name="name">Vendor Import Profiles</field>
+        <field name="res_model">av.vendor.import.profile</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_av_vendor_import_profile_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Create a profile for each vendor price list</p>
+            <p>A profile remembers how a vendor's file is laid out (which column is the model,
+               the cost, the stock...) so next month's file imports in one click.</p>
+        </field>
+    </record>
+
+    <!-- ============ Import wizard ============ -->
+    <record id="view_av_vendor_price_import_wizard_form" model="ir.ui.view">
+        <field name="name">av.vendor.price.import.wizard.form</field>
+        <field name="model">av.vendor.price.import.wizard</field>
+        <field name="arch" type="xml">
+            <form class="o_av_screen" string="Import Vendor Price List">
+                <group>
+                    <group>
+                        <field name="state" invisible="1"/>
+                        <field name="profile_id" options="{'no_create': True}"/>
+                        <field name="vendor_id"/>
+                    </group>
+                    <group>
+                        <field name="import_file" filename="import_filename"/>
+                        <field name="import_filename" invisible="1"/>
+                        <field name="dry_run"/>
+                    </group>
+                </group>
+                <div class="alert alert-info" role="alert" invisible="state == 'done'">
+                    Leave "Dry Run Only" ticked first: you will see every new line and every
+                    old -&gt; new price before anything is saved. Untick it and run again to save.
+                </div>
+                <group invisible="state != 'done'" string="Summary">
+                    <group>
+                        <field name="rows_read"/>
+                        <field name="created_count"/>
+                        <field name="updated_count"/>
+                        <field name="products_created_count"/>
+                    </group>
+                    <group>
+                        <field name="unchanged_count"/>
+                        <field name="skipped_count"/>
+                        <field name="error_count"/>
+                    </group>
+                </group>
+                <field name="result_text" invisible="state != 'done'" nolabel="1"/>
+                <footer>
+                    <button name="action_run" type="object" string="Run" class="btn-primary"/>
+                    <button name="action_open_comparison" type="object" string="Open Vendor Comparison"
+                            invisible="state != 'done' or dry_run"/>
+                    <button string="Close" class="btn-secondary" special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_av_vendor_price_import_wizard" model="ir.actions.act_window">
+        <field name="name">Vendor Price List Import</field>
+        <field name="res_model">av.vendor.price.import.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+    </record>
+
+    <menuitem id="menu_av_vendor_price_list_import"
+              name="Vendor Price List Import"
+              parent="menu_av_product_import_root"
+              action="action_av_vendor_price_import_wizard"
+              sequence="15"/>
+
+    <menuitem id="menu_av_vendor_import_profiles"
+              name="Vendor Import Profiles"
+              parent="menu_av_product_import_root"
+              action="action_av_vendor_import_profiles"
+              sequence="16"/>
+</odoo>

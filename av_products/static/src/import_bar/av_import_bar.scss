@@ -1,0 +1,23 @@
+// v1.10.2: sticky action bar at the bottom of the price list import (desktop and phone)
+.o_av_actionbar {
+    position: sticky; bottom: 0; z-index: 20;
+    display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem;
+    margin-top: 1rem; padding: .65rem 1rem;
+    background: #fff; border: 1px solid #dee2e6; border-top: 3px solid #198754; border-radius: .5rem .5rem 0 0;
+    box-shadow: 0 -6px 16px rgba(0, 0, 0, .10);
+}
+.o_av_actionbar_counts { font-size: 1.05rem; white-space: nowrap; }
+.o_av_actionbar_counts .o_field_widget { display: inline; }
+.o_av_actionbar_look { color: #c25e00; font-weight: 600; }
+.o_av_actionbar_msg { flex: 1 1 260px; min-width: 0; }
+.o_av_actionbar_msg .o_field_widget { display: inline; }
+.o_av_actionbar_btns { margin-left: auto; display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+.o_av_actionbar_approve { font-weight: 700; padding-left: 1.6rem; padding-right: 1.6rem; }
+.o_av_jump_flash { outline: 3px solid #fd7e14; outline-offset: 3px; border-radius: .25rem; transition: outline-color .3s; }
+@media (max-width: 767.98px) {
+    .o_av_actionbar { padding: .5rem .6rem; gap: .4rem; }
+    .o_av_actionbar_counts { white-space: normal; font-size: .95rem; }
+    .o_av_actionbar_btns { width: 100%; margin-left: 0; }
+    .o_av_actionbar_btns .btn, .o_av_actionbar_btns .o_field_widget { flex: 1 1 100%; }
+    .o_av_actionbar_btns .o_field_widget .btn { width: 100%; }
+}

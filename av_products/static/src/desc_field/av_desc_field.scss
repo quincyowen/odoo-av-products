@@ -1,0 +1,12 @@
+.o_av_desc_field { max-width: 100%; }
+.o_av_desc_display { display: flex; align-items: baseline; gap: .35em; min-width: 0; max-width: 100%; overflow: hidden; }
+.o_av_desc_short { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.o_av_desc_more { flex: 0 0 auto; white-space: nowrap; }
+.o_av_desc_full { white-space: pre-wrap; }
+.o_av_desc_edit { width: 100%; overflow: hidden; resize: vertical; min-height: 2.6em; }
+// v1.10.1: the orange "Why?" button on price-list rows that need a look
+.o_list_renderer .o_av_why_btn, .o_av_why_btn {
+    background-color: #fd7e14; border-color: #fd7e14; color: #fff; font-weight: 600;
+    padding: 0 .5rem; line-height: 1.6; white-space: nowrap;
+    &:hover, &:focus { background-color: #e8690b; border-color: #e8690b; color: #fff; }
+}

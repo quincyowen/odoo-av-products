@@ -1,0 +1,17 @@
+<odoo>
+
+    <record id="action_av_connector_type" model="ir.actions.act_window">
+        <field name="name">Connector Types</field>
+        <field name="res_model">av.connector.type</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <menuitem
+        id="menu_av_connector_type"
+        name="Connector Types"
+        parent="menu_av_root"
+        action="action_av_connector_type"
+        sequence="30"
+    />
+
+</odoo>

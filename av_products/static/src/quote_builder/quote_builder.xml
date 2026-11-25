@@ -1,0 +1,776 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+
+<t t-name="av_products.QuoteBuilder">
+    <div class="o_action o_avqb">
+        <t t-if="state.loading"><div class="p-5 text-muted">Loading…</div></t>
+        <t t-elif="!state.data"><t t-call="av_products.QBStart"/></t>
+        <t t-else="">
+            <t t-set="d" t-value="state.data"/>
+            <!-- header -->
+            <div class="o_avqb_header d-flex align-items-center gap-3 px-3 py-2 border-bottom bg-view">
+                <div class="d-flex flex-column">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="fs-4 fw-bold o_avqb_name" t-out="d.name"/>
+                        <span t-attf-class="badge {{ d.editable ? 'text-bg-info' : 'text-bg-success' }}" t-out="d.state === 'sale' ? 'Confirmed' : (d.state === 'sent' ? 'Sent' : 'Draft')"/>
+                    </div>
+                    <div class="d-flex align-items-center gap-2 small">
+                        <a href="#" class="o_avqb_customer" t-on-click.prevent="openCustomerModal" title="Change customer"><i class="fa fa-user me-1"/><t t-out="d.partner.name"/></a>
+                        <input class="o_avqb_title form-control form-control-sm border-0 border-bottom" placeholder="Project name" t-att-value="d.title" t-on-change="setTitle"/>
+                    </div>
+                </div>
+                <div class="btn-group ms-3" role="group">
+                    <button t-attf-class="btn btn-sm {{ state.view === 'room' ? 'btn-primary' : 'btn-outline-secondary' }}" t-on-click="() => this.setView('room')"><i class="fa fa-th-large me-1"/>By Room</button>
+                    <button t-attf-class="btn btn-sm {{ state.view === 'category' ? 'btn-primary' : 'btn-outline-secondary' }}" t-on-click="() => this.setView('category')"><i class="fa fa-tags me-1"/>By Category</button>
+                    <button t-attf-class="btn btn-sm {{ state.view === 'system' ? 'btn-primary' : 'btn-outline-secondary' }} o_avqb_view_system" t-on-click="() => this.setView('system')" title="Build by system (Audio, Video, Network, Control, Lighting): add items with no room yet, place them in rooms later"><i class="fa fa-sitemap me-1"/>By System</button>
+                </div>
+                <div class="form-check form-switch ms-2 small">
+                    <input class="form-check-input" type="checkbox" id="avqb_cost" t-att-checked="state.showCost" t-on-change="() => this.state.showCost = !this.state.showCost"/>
+                    <label class="form-check-label" for="avqb_cost">Cost / MSRP / MAP</label>
+                </div>
+                <div class="ms-auto d-flex gap-2">
+                    <select class="form-select form-select-sm o_avqb_pdf_style" style="width: auto;" title="How the customer PDF shows prices (the PDF is grouped like the builder view: by room, category or system)"
+                            t-on-change="(ev) => this.call('set_pdf', { price_style: ev.target.value })">
+                        <option value="lines" t-att-selected="d.pdf and d.pdf.price_style === 'lines'">PDF: price every line</option>
+                        <option value="rooms" t-att-selected="d.pdf and d.pdf.price_style === 'rooms'">PDF: room totals only</option>
+                    </select>
+                    <div class="o_av_actions d-flex align-items-center gap-1 o_avqb_actions">
+                        <div class="dropdown">
+                            <button class="btn btn-sm btn-secondary o_av_other_actions" t-on-click="toggleOtherActions">Other actions <i class="fa fa-caret-down ms-1" title="More"/></button>
+                            <div t-attf-class="dropdown-menu dropdown-menu-end {{ state.otherActions ? 'show' : '' }}" t-on-click="() => this.state.otherActions = false">
+                                <button class="dropdown-item o_avqb_act_pdf" t-on-click="printQuote"><i class="fa fa-print me-2"/>Quote PDF</button>
+                                <button class="dropdown-item o_avqb_act_form" t-on-click="openForm"><i class="fa fa-file-text-o me-2"/>Order form</button>
+                                <button t-if="d.state === 'draft'" class="dropdown-item o_avqb_act_approved" t-on-click="markApproved"><i class="fa fa-check me-2"/>Mark manually approved</button>
+                                <button t-if="d.state === 'sent'" class="dropdown-item o_avqb_act_send" t-on-click="sendForApproval"><i class="fa fa-envelope me-2"/>Re-send to client</button>
+                            </div>
+                        </div>
+                        <button t-if="d.state === 'draft'" class="btn btn-sm btn-primary o_avqb_act_primary" t-on-click="sendForApproval"><i class="fa fa-paper-plane me-1"/>Send to client for approval</button>
+                        <button t-elif="d.state === 'sent'" class="btn btn-sm btn-primary o_avqb_act_primary" t-on-click="markApproved"><i class="fa fa-check me-1"/>Mark manually approved</button>
+                        <button t-else="" class="btn btn-sm btn-primary o_avqb_act_primary" t-on-click="printQuote"><i class="fa fa-print me-1"/>Quote PDF</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- command bar -->
+            <div class="o_avqb_cmd px-3 py-2 border-bottom">
+                <div class="input-group">
+                    <span class="input-group-text"><i class="fa fa-magic"/></span>
+                    <input t-ref="cmd" class="form-control o_avqb_cmd_input" t-model="state.cmdText" t-on-keydown="onCmdKey"
+                           t-att-disabled="!d.editable"
+                           placeholder="Tell Grok Bot: “Add 2 LEA 1504D amps to the stage rack”, “option Beta 87A for the SM58”, “buy the switch from ADI”…"/>
+                    <button t-attf-class="btn {{ state.listening ? 'btn-danger o_avqb_listening' : 'btn-outline-secondary' }} o_avqb_mic"
+                            t-on-click="toggleMic" title="Speak a command (browser speech-to-text)" t-att-disabled="!d.editable">
+                        <i t-attf-class="fa {{ state.listening ? 'fa-stop' : 'fa-microphone' }}"/>
+                    </button>
+                    <button class="btn btn-primary o_avqb_cmd_go" t-on-click="runCommand" t-att-disabled="!d.editable">Go</button>
+                </div>
+                <div class="d-flex gap-3 small text-muted mt-1">
+                    <span t-if="state.view === 'system'">Goes to the <b t-out="systemName(state.activeSystemId) or 'matching'"/> system (room: Unassigned) unless you name a room or system (“… to the video system”, “move the amps to the stage rack”). Simple commands apply instantly (Undo is right here).</span>
+                    <span t-else="">Goes to <b t-out="roomName(state.activeRoomId) or 'a new room'"/> unless you name a room or system. Simple commands apply instantly (Undo is right here).</span>
+                    <label class="ms-auto"><input type="checkbox" t-att-checked="state.cmdPreview" t-on-change="() => this.state.cmdPreview = !this.state.cmdPreview"/> Always preview first</label>
+                </div>
+                <t t-foreach="latestCommands" t-as="cmd" t-key="cmd.id">
+                    <t t-call="av_products.QBCommand"/>
+                </t>
+            </div>
+
+            <div class="o_avqb_body d-flex">
+                <div class="o_avqb_main flex-grow-1 p-3">
+                    <t t-if="selectedIds.length" t-call="av_products.QBBulkBar"/>
+                    <t t-if="state.view === 'room'">
+                        <t t-foreach="rooms" t-as="room" t-key="room.id">
+                            <t t-call="av_products.QBRoom"/>
+                        </t>
+                        <t t-if="unassignedLines.length" t-call="av_products.QBUnassigned"/>
+                        <div t-if="d.editable" class="o_avqb_addroom card p-3 mb-3">
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="fa fa-plus"/></span>
+                                <input class="form-control o_avqb_newroom" placeholder="Add a room or area (Enter)" t-model="state.newRoom" t-on-keydown="onNewRoomKey"/>
+                                <button class="btn btn-primary" t-on-click="() => this.addRoom()">Add Room</button>
+                            </div>
+                            <div class="mt-2 d-flex flex-wrap gap-1">
+                                <t t-foreach="d.room_presets" t-as="preset" t-key="preset">
+                                    <button class="btn btn-sm btn-light border o_avqb_preset" t-on-click="() => this.addRoom(preset)"><i class="fa fa-plus-circle me-1 text-muted"/><t t-out="preset"/></button>
+                                </t>
+                            </div>
+                        </div>
+                    </t>
+                    <t t-elif="state.view === 'system'">
+                        <t t-call="av_products.QBRoomStrip"/>
+                        <t t-foreach="systems" t-as="system" t-key="system.id">
+                            <t t-call="av_products.QBSystem"/>
+                        </t>
+                        <t t-if="linesOfSystem(false).length">
+                            <t t-call="av_products.QBSystem"><t t-set="system" t-value="{id: false, name: 'No system yet', count: linesOfSystem(false).length, subtotal: d.no_system.subtotal, unassigned: 0}"/></t>
+                        </t>
+                        <div t-if="d.editable" class="o_avqb_addsystem card p-3 mb-3">
+                            <div class="input-group">
+                                <span class="input-group-text"><i class="fa fa-plus"/></span>
+                                <input class="form-control o_avqb_newsystem" placeholder="Add a custom system (e.g. Security, Broadcast, Intercom) (Enter)" t-model="state.newSystem" t-on-keydown="onNewSystemKey"/>
+                                <button class="btn btn-primary" t-on-click="() => this.addSystem()">Add System</button>
+                            </div>
+                            <div t-if="d.system_presets.length" class="mt-2 d-flex flex-wrap gap-1">
+                                <t t-foreach="d.system_presets" t-as="preset" t-key="preset">
+                                    <button class="btn btn-sm btn-light border o_avqb_syspreset" t-on-click="() => this.addSystem(preset)"><i class="fa fa-plus-circle me-1 text-muted"/><t t-out="preset"/></button>
+                                </t>
+                            </div>
+                        </div>
+                    </t>
+                    <t t-else="">
+                        <t t-if="!groups.length"><div class="text-muted p-4">No items yet.</div></t>
+                        <t t-foreach="groups" t-as="group" t-key="group.key">
+                            <div class="card mb-3 o_avqb_group">
+                                <div class="card-header d-flex align-items-center">
+                                    <span class="fw-bold fs-5" t-out="group.name"/>
+                                    <span class="ms-auto fw-bold" t-out="money(group.subtotal)"/>
+                                </div>
+                                <table class="table table-sm mb-0 o_avqb_table">
+                                    <t t-call="av_products.QBHead"><t t-set="showRoom" t-value="true"/></t>
+                                    <tbody>
+                                        <t t-foreach="linesOfGroup(group.key)" t-as="line" t-key="line.id">
+                                            <t t-call="av_products.QBLine"><t t-set="showRoom" t-value="true"/><t t-set="flat" t-value="true"/></t>
+                                        </t>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </t>
+                    </t>
+                </div>
+                <t t-call="av_products.QBSummary"/>
+            </div>
+            <t t-if="state.modal" t-call="av_products.QBModal"/>
+            <t t-if="state.descView" t-call="av_products.QBDescView"/>
+        </t>
+    </div>
+</t>
+
+<t t-name="av_products.QBStart">
+    <div class="o_avqb_start mx-auto my-5 card p-4" style="max-width: 560px;">
+        <h3 class="mb-3"><i class="fa fa-th-list me-2"/>New Quote</h3>
+        <label class="form-label">Customer</label>
+        <div class="position-relative mb-3">
+            <input class="form-control o_avqb_start_customer" placeholder="Search or type a new customer name" t-att-value="state.start.q" t-on-input="startSearch"/>
+            <div t-if="state.start.results.length" class="list-group position-absolute w-100 shadow" style="z-index: 10;">
+                <t t-foreach="state.start.results" t-as="p" t-key="p.id">
+                    <a href="#" class="list-group-item list-group-item-action" t-on-click.prevent="() => this.pickStartCustomer(p)" t-out="p.name"/>
+                </t>
+            </div>
+            <div t-if="state.start.q and !state.start.partnerId" class="form-text">“<t t-out="state.start.q"/>” will be created as a new customer.</div>
+        </div>
+        <label class="form-label">Project name (optional)</label>
+        <input class="form-control mb-4" t-model="state.start.title" placeholder="e.g. Sanctuary audio refresh"/>
+        <button class="btn btn-primary btn-lg o_avqb_start_go" t-on-click="createQuote">Start quote</button>
+    </div>
+</t>
+
+<t t-name="av_products.QBCommand">
+    <div t-attf-class="o_avqb_cmdcard card mt-2 border-{{ cmd.state === 'applied' ? 'success' : cmd.state === 'queued' ? 'info' : cmd.state === 'error' ? 'danger' : 'warning' }}" t-att-data-cmd-id="cmd.id">
+        <div class="card-body py-2">
+            <div class="d-flex align-items-center gap-2">
+                <i t-if="cmd.state === 'queued'" class="fa fa-circle-o-notch fa-spin text-info"/>
+                <i t-elif="cmd.state === 'applied'" class="fa fa-check-circle text-success"/>
+                <i t-elif="cmd.state === 'undone'" class="fa fa-undo text-muted"/>
+                <i t-else="" class="fa fa-eye text-warning"/>
+                <span class="fst-italic">“<t t-out="cmd.text"/>”</span>
+                <span class="small text-muted" t-out="cmd.message"/>
+                <div class="ms-auto d-flex gap-1">
+                    <button t-if="cmd.can_apply" class="btn btn-sm btn-success o_avqb_cmd_apply" t-on-click="() => this.applyCommand(cmd)"><i class="fa fa-check me-1"/>Apply</button>
+                    <button t-if="cmd.can_undo" class="btn btn-sm btn-outline-secondary o_avqb_cmd_undo" t-on-click="() => this.undoCommand(cmd)"><i class="fa fa-undo me-1"/>Undo</button>
+                    <button t-if="cmd.state === 'preview' or cmd.state === 'error'" class="btn btn-sm btn-outline-info" t-on-click="() => this.askBot(cmd)" title="Send the whole sentence to Grok Bot"><i class="fa fa-search me-1"/>Ask Grok Bot</button>
+                    <button class="btn btn-sm btn-link text-muted" t-on-click="() => this.dismissCommand(cmd)" title="Hide"><i class="fa fa-times"/></button>
+                </div>
+            </div>
+            <ul t-if="cmd.actions.length and cmd.state !== 'undone'" class="list-unstyled mb-0 mt-1 small">
+                <t t-foreach="cmd.actions" t-as="a" t-key="a_index">
+                    <li class="d-flex align-items-center gap-2 py-1">
+                        <input t-if="cmd.state === 'preview' and (a.status === 'ok' or a.status === 'choose')" type="checkbox" t-att-checked="a.selected !== false" t-on-change="(ev) => this.toggleAction(cmd, a_index, ev)"/>
+                        <i t-elif="a.done" class="fa fa-check text-success"/>
+                        <i t-elif="a.status === 'missing'" class="fa fa-question-circle text-warning"/>
+                        <i t-elif="a.status === 'error'" class="fa fa-exclamation-triangle text-danger"/>
+                        <span t-out="a.label"/>
+                        <select t-if="cmd.state === 'preview' and a.status === 'choose' and a.choices" class="form-select form-select-sm w-auto" t-on-change="(ev) => this.actionChoice(cmd, a_index, ev)">
+                            <t t-foreach="a.choices" t-as="c" t-key="c.id"><option t-att-value="c.id" t-att-selected="c.id === a.product_tmpl_id" t-out="c.label"/></t>
+                        </select>
+                        <select t-if="cmd.state === 'preview' and a.status === 'choose' and a.line_choices" class="form-select form-select-sm w-auto" t-on-change="(ev) => this.actionChoice(cmd, a_index, ev)">
+                            <t t-foreach="a.line_choices" t-as="c" t-key="c.id"><option t-att-value="c.id" t-out="c.label"/></t>
+                        </select>
+                        <t t-if="a.status === 'missing' and cmd.state === 'preview'">
+                            <button class="btn btn-sm btn-warning o_avqb_cmd_create" t-on-click="() => this.createFromCommand(cmd, a_index, a)"><i class="fa fa-plus me-1"/>Create “<t t-out="a.new_product and a.new_product.name or a.phrase"/>”</button>
+                            <t t-if="a.choices and a.choices.length">
+                                <span class="text-muted">or</span>
+                                <select class="form-select form-select-sm w-auto" t-on-change="(ev) => this.actionChoice(cmd, a_index, ev)">
+                                    <option value="skip">pick a close match…</option>
+                                    <t t-foreach="a.choices" t-as="c" t-key="c.id"><option t-att-value="c.id" t-out="c.label"/></t>
+                                </select>
+                            </t>
+                        </t>
+                    </li>
+                </t>
+            </ul>
+        </div>
+    </div>
+</t>
+
+<t t-name="av_products.QBRoom">
+    <div t-attf-class="card mb-3 o_avqb_room {{ state.activeRoomId === room.id ? 'o_avqb_room_active' : '' }} {{ dropClass('room', room) }}"
+         t-att-data-room-id="room.id"
+         t-on-click="() => this.state.activeRoomId = room.id"
+         t-on-dragover="(ev) => this.onDragOver('room', room, ev)" t-on-drop="(ev) => this.onDrop('room', room, ev)">
+        <div class="card-header d-flex align-items-center gap-2 o_avqb_room_head" draggable="true"
+             t-on-dragstart="(ev) => this.onDragStart('room', room, ev)" t-on-dragend="onDragEnd">
+            <span t-if="d.editable" class="o_avqb_handle text-muted" title="Drag to reorder rooms" t-on-mousedown="(ev) => this.armDrag('room', ev)"><i class="fa fa-arrows-v"/></span>
+            <a href="#" class="text-muted" t-on-click.prevent="() => this.toggleRoom(room)"><i t-attf-class="fa {{ state.collapsed[room.id] ? 'fa-caret-right' : 'fa-caret-down' }}"/></a>
+            <t t-if="state.renaming === room.id">
+                <input class="form-control form-control-sm w-auto" t-att-value="room.name" t-on-blur="(ev) => this.renameRoom(room, ev)" t-on-keydown="(ev) => this.onRenameKey(room, ev)" autofocus="autofocus"/>
+            </t>
+            <span t-else="" class="fw-bold fs-5 o_avqb_room_name" t-on-dblclick="() => this.startRename(room)" title="Double-click to rename" t-out="room.name"/>
+            <span class="badge text-bg-light" t-out="room.count + ' item' + (room.count === 1 ? '' : 's')"/>
+            <span class="ms-auto fw-bold o_avqb_room_subtotal" t-out="money(room.subtotal)"/>
+            <div t-if="d.editable" class="btn-group btn-group-sm">
+                <button class="btn btn-light" title="Rename" t-on-click.stop="() => this.startRename(room)"><i class="fa fa-pencil"/></button>
+                <button class="btn btn-light" title="Duplicate room (good/better/best)" t-on-click.stop="() => this.duplicateRoom(room)"><i class="fa fa-clone"/></button>
+                <button class="btn btn-light" title="Delete room" t-on-click.stop="() => this.deleteRoom(room)"><i class="fa fa-trash"/></button>
+            </div>
+        </div>
+        <t t-if="!state.collapsed[room.id]">
+            <table class="table table-sm mb-0 o_avqb_table">
+                <t t-call="av_products.QBHead"/>
+                <tbody t-on-dragover="(ev) => this.onDragOver('roombody', room, ev)" t-on-drop.stop="(ev) => this.onDrop('roombody', room, ev)">
+                    <t t-foreach="linesOf(room.id)" t-as="line" t-key="line.id">
+                        <t t-call="av_products.QBLine"/>
+                        <t t-foreach="childrenOf(line.id)" t-as="child" t-key="child.id">
+                            <t t-call="av_products.QBLine"><t t-set="line" t-value="child"/><t t-set="isChild" t-value="true"/></t>
+                        </t>
+                        <tr t-if="isSearch('accessory', line.id) or isSearch('alternate', line.id)" class="o_avqb_subsearch">
+                            <td/><td colspan="13"><t t-call="av_products.QBSearch"/></td>
+                        </tr>
+                        <tr t-if="state.recs[line.id] and state.recs[line.id].length" class="o_avqb_recs_row">
+                            <td/>
+                            <td colspan="13">
+                                <div class="o_avqb_recs d-flex flex-wrap align-items-center gap-1 py-1">
+                                    <span class="small text-muted me-1"><i class="fa fa-lightbulb-o me-1"/>Goes with <b t-out="line.name"/>:</span>
+                                    <t t-foreach="state.recs[line.id]" t-as="rc" t-key="rc.id">
+                                        <button t-attf-class="btn btn-sm {{ rc.kind === 'labor' ? 'btn-outline-secondary' : 'btn-outline-primary' }} o_avqb_rec" t-on-click="() => this.addRecommendation(line, rc)" t-att-title="rc.why">
+                                            <i t-attf-class="fa {{ rc.kind === 'labor' ? 'fa-wrench' : 'fa-plus' }} me-1"/>
+                                            <t t-out="rc.name"/>
+                                            <small class="text-muted ms-1" t-out="rc.kind === 'labor' ? (rc.labor_hours + ' h') : money(rc.msrp or rc.list_price)"/>
+                                            <small t-if="rc.source !== 'manual' and rc.source !== 'type'" class="ms-1 badge text-bg-success" t-out="rc.why"/>
+                                        </button>
+                                    </t>
+                                    <button class="btn btn-sm btn-link" t-on-click="() => this.addAllRecommendations(line)">add all accessories</button>
+                                    <button class="btn btn-sm btn-link text-muted" t-on-click="() => this.dismissRecs(line)">dismiss</button>
+                                </div>
+                            </td>
+                        </tr>
+                        <tr t-if="isQuickLabor({lineId: line.id})" class="o_avqb_quicklabor_row">
+                            <td/><td colspan="13"><t t-call="av_products.QBQuickLabor"><t t-set="forName" t-value="line.name"/></t></td>
+                        </tr>
+                    </t>
+                    <tr t-if="!linesOf(room.id).length" class="o_avqb_empty"><td colspan="14" class="text-muted small py-2 ps-4">Empty room. Search below, or drag items here.</td></tr>
+                </tbody>
+            </table>
+            <div t-if="d.editable" class="p-2 border-top">
+                <div t-if="isQuickLabor({roomId: room.id})" class="mb-2"><t t-call="av_products.QBQuickLabor"><t t-set="forName" t-value="room.name"/></t></div>
+                <t t-if="isSearch('room', room.id)"><t t-call="av_products.QBSearch"/></t>
+                <div t-else="" class="d-flex gap-2">
+                    <div class="input-group input-group-sm o_avqb_add_trigger" t-on-click.stop="() => this.openSearch({mode: 'room', roomId: room.id})">
+                        <span class="input-group-text"><i class="fa fa-search"/></span>
+                        <input class="form-control" placeholder="Add product: search name, model, brand, type, category or keywords (“3 sm58”, “vocal mic”, “55in display”)…" readonly="readonly"/>
+                    </div>
+                    <button class="btn btn-sm btn-outline-secondary text-nowrap o_avqb_room_labor" title="Quick manual labor line for this room" t-on-click.stop="() => this.openQuickLabor({roomId: room.id})"><i class="fa fa-clock-o me-1"/>Labor</button>
+                </div>
+            </div>
+        </t>
+    </div>
+</t>
+
+<t t-name="av_products.QBBulkBar">
+    <div class="o_avqb_bulkbar card card-body py-2 mb-2 d-flex flex-row flex-wrap align-items-center gap-2">
+        <b><t t-out="selectedIds.length"/> selected</b>
+        <span class="small text-muted">Room</span>
+        <select class="form-select form-select-sm w-auto o_avqb_bulk_room" data-current="" t-on-change="(ev) => this.pickRoom(selectedIds, ev.target.value, ev)">
+            <option value="" selected="selected" disabled="disabled">move to room…</option>
+            <option value="0">Unassigned</option>
+            <t t-foreach="rooms" t-as="rm" t-key="rm.id"><option t-att-value="rm.id" t-out="rm.name"/></t>
+            <option value="new">+ New room…</option>
+        </select>
+        <span class="small text-muted">System</span>
+        <select class="form-select form-select-sm w-auto o_avqb_bulk_system" data-current="" t-on-change="(ev) => this.pickSystem(selectedIds, ev.target.value, ev)">
+            <option value="" selected="selected" disabled="disabled">move to system…</option>
+            <option value="0">No system</option>
+            <t t-foreach="systems" t-as="sy" t-key="sy.id"><option t-att-value="sy.id" t-out="sy.name"/></t>
+            <t t-foreach="d.system_presets" t-as="sp" t-key="sp"><option t-att-value="'p:' + sp" t-out="sp"/></t>
+            <option value="new">+ New system…</option>
+        </select>
+        <span class="small text-muted">or drag them onto a room</span>
+        <button class="btn btn-sm btn-link ms-auto" t-on-click="clearSelection">clear</button>
+    </div>
+</t>
+
+<t t-name="av_products.QBRoomStrip">
+    <div class="o_avqb_roomstrip card card-body py-2 mb-3">
+        <div class="d-flex flex-wrap align-items-center gap-1">
+            <span class="small text-muted me-1"><i class="fa fa-map-marker me-1"/>Rooms: drag lines here</span>
+            <span t-attf-class="o_avqb_roomchip o_avqb_roomchip_un {{ dropClass('roomchip', {id: 0}) }}"
+                  t-on-dragover="(ev) => this.onDragOver('roomchip', {id: 0}, ev)" t-on-drop.stop="(ev) => this.onDrop('roomchip', {id: 0}, ev)"
+                  t-on-click="() => selectedIds.length and this.assign(selectedIds, {unassign_room: true})" title="Unassigned: no room yet">
+                Unassigned <span class="badge text-bg-warning ms-1" t-out="d.unassigned.count"/>
+            </span>
+            <t t-foreach="rooms" t-as="rm" t-key="rm.id">
+                <span t-attf-class="o_avqb_roomchip {{ dropClass('roomchip', rm) }}" t-att-data-room-id="rm.id"
+                      t-on-dragover="(ev) => this.onDragOver('roomchip', rm, ev)" t-on-drop.stop="(ev) => this.onDrop('roomchip', rm, ev)"
+                      t-on-click="() => selectedIds.length and this.assign(selectedIds, {room_id: rm.id})"
+                      t-att-title="selectedIds.length ? 'Put the selected lines in ' + rm.name : 'Drop lines here'">
+                    <t t-out="rm.name"/> <span class="badge text-bg-light ms-1" t-out="rm.count"/>
+                </span>
+            </t>
+            <t t-if="d.editable">
+                <input class="form-control form-control-sm o_avqb_strip_newroom" style="width: 150px;" placeholder="+ room (Enter)" t-model="state.newRoom"
+                       t-on-keydown="(ev) => ev.key === 'Enter' and this.state.newRoom.trim() and this.call('add_room', {name: this.state.newRoom.trim()}).then(() => this.state.newRoom = '')"/>
+                <t t-foreach="d.room_presets.slice(0, 6)" t-as="preset" t-key="preset">
+                    <button class="btn btn-sm btn-light border py-0 o_avqb_strip_preset" t-on-click="() => this.call('add_room', {name: preset})"><i class="fa fa-plus-circle me-1 text-muted"/><t t-out="preset"/></button>
+                </t>
+            </t>
+        </div>
+    </div>
+</t>
+
+<t t-name="av_products.QBSystem">
+    <div t-attf-class="card mb-3 o_avqb_system {{ state.activeSystemId === system.id ? 'o_avqb_room_active' : '' }} {{ system.id ? dropClass('system', system) : '' }}"
+         t-att-data-system-id="system.id or ''"
+         t-on-click="() => system.id and (this.state.activeSystemId = system.id)"
+         t-on-dragover="(ev) => system.id and this.onDragOver('system', system, ev)" t-on-drop="(ev) => system.id and this.onDrop('system', system, ev)">
+        <t t-set="slines" t-value="linesOfSystem(system.id)"/>
+        <div class="card-header d-flex align-items-center gap-2 o_avqb_room_head" t-att-draggable="system.id ? 'true' : 'false'"
+             t-on-dragstart="(ev) => this.onDragStart('system', system, ev)" t-on-dragend="onDragEnd">
+            <span t-if="d.editable and system.id" class="o_avqb_handle text-muted" title="Drag to reorder systems" t-on-mousedown="(ev) => this.armDrag('system', ev)"><i class="fa fa-arrows-v"/></span>
+            <input t-if="d.editable and slines.length" type="checkbox" class="form-check-input o_avqb_selall" t-att-checked="allSelected(slines)" title="Select all lines in this system"
+                   t-on-click.stop="(ev) => this.selectAllIn(slines, ev.target.checked)"/>
+            <t t-if="system.id and state.renaming === 's' + system.id">
+                <input class="form-control form-control-sm w-auto" t-att-value="system.name" t-on-blur="(ev) => this.renameSystem(system, ev)" t-on-keydown="(ev) => ev.key === 'Enter' and ev.target.blur()" autofocus="autofocus"/>
+            </t>
+            <span t-else="" class="fw-bold fs-5 o_avqb_system_name" t-on-dblclick="() => system.id and (this.state.renaming = 's' + system.id)" t-out="system.name"/>
+            <span class="badge text-bg-light" t-out="system.count + ' item' + (system.count === 1 ? '' : 's')"/>
+            <span t-if="system.unassigned" class="badge text-bg-warning o_avqb_sys_unassigned" t-att-title="system.unassigned + ' line(s) have no room yet'"><t t-out="system.unassigned"/> unassigned</span>
+            <span class="ms-auto fw-bold o_avqb_room_subtotal" t-out="money(system.subtotal)"/>
+            <div t-if="d.editable and system.id" class="btn-group btn-group-sm">
+                <button class="btn btn-light" title="Rename" t-on-click.stop="() => this.state.renaming = 's' + system.id"><i class="fa fa-pencil"/></button>
+                <button class="btn btn-light" title="Remove this system heading (lines stay)" t-on-click.stop="() => this.deleteSystem(system)"><i class="fa fa-trash"/></button>
+            </div>
+        </div>
+        <table class="table table-sm mb-0 o_avqb_table">
+            <t t-call="av_products.QBHead"><t t-set="showRoom" t-value="true"/></t>
+            <tbody t-on-dragover="(ev) => this.onDragOver('sysbody', system, ev)" t-on-drop.stop="(ev) => this.onDrop('sysbody', system, ev)">
+                <t t-foreach="slines" t-as="line" t-key="line.id">
+                    <t t-call="av_products.QBLine"><t t-set="showRoom" t-value="true"/><t t-set="roomPicker" t-value="true"/></t>
+                    <t t-foreach="childrenOf(line.id)" t-as="child" t-key="child.id">
+                        <t t-call="av_products.QBLine"><t t-set="line" t-value="child"/><t t-set="isChild" t-value="true"/><t t-set="showRoom" t-value="true"/></t>
+                    </t>
+                    <tr t-if="isSearch('accessory', line.id) or isSearch('alternate', line.id)" class="o_avqb_subsearch">
+                        <td/><td colspan="14"><t t-call="av_products.QBSearch"/></td>
+                    </tr>
+                    <tr t-if="isQuickLabor({lineId: line.id})" class="o_avqb_quicklabor_row">
+                        <td/><td colspan="14"><t t-call="av_products.QBQuickLabor"><t t-set="forName" t-value="line.name"/></t></td>
+                    </tr>
+                </t>
+                <tr t-if="!slines.length" class="o_avqb_empty"><td colspan="15" class="text-muted small py-2 ps-4">Nothing in <t t-out="system.name"/> yet. Search below (no room needed), or drag items here.</td></tr>
+            </tbody>
+        </table>
+        <div t-if="d.editable and system.id" class="p-2 border-top">
+            <div t-if="isQuickLabor({systemId: system.id})" class="mb-2"><t t-call="av_products.QBQuickLabor"><t t-set="forName" t-value="system.name"/></t></div>
+            <t t-if="isSearch('system', system.id)"><t t-call="av_products.QBSearch"/></t>
+            <div t-else="" class="d-flex gap-2">
+                <div class="input-group input-group-sm o_avqb_add_trigger o_avqb_sys_add" t-on-click.stop="() => this.openSearch({mode: 'system', systemId: system.id})">
+                    <span class="input-group-text"><i class="fa fa-search"/></span>
+                    <input class="form-control" t-att-placeholder="'Add to ' + system.name + ' (room can wait): search name, model, brand, type…'" readonly="readonly"/>
+                </div>
+                <button class="btn btn-sm btn-outline-secondary text-nowrap" title="Quick manual labor line for this system" t-on-click.stop="() => this.openQuickLabor({systemId: system.id})"><i class="fa fa-clock-o me-1"/>Labor</button>
+            </div>
+        </div>
+    </div>
+</t>
+
+<t t-name="av_products.QBUnassigned">
+    <div class="card mb-3 o_avqb_room o_avqb_room_unassigned" data-room-id="">
+        <div class="card-header d-flex align-items-center gap-2">
+            <span class="fw-bold fs-5">General / Unassigned</span>
+            <span class="badge text-bg-warning" t-out="d.unassigned.count + ' item' + (d.unassigned.count === 1 ? '' : 's')"/>
+            <span class="small text-muted">no room yet: drag onto a room, or pick one in By System</span>
+            <span class="ms-auto fw-bold" t-out="money(d.unassigned.subtotal)"/>
+        </div>
+        <table class="table table-sm mb-0 o_avqb_table">
+            <t t-call="av_products.QBHead"/>
+            <tbody t-on-dragover="(ev) => this.onDragOver('roombody', {id: false}, ev)" t-on-drop.stop="(ev) => this.onDrop('roombody', {id: false}, ev)">
+                <t t-foreach="unassignedLines" t-as="line" t-key="line.id">
+                    <t t-call="av_products.QBLine"/>
+                    <t t-foreach="childrenOf(line.id)" t-as="child" t-key="child.id">
+                        <t t-call="av_products.QBLine"><t t-set="line" t-value="child"/><t t-set="isChild" t-value="true"/></t>
+                    </t>
+                </t>
+            </tbody>
+        </table>
+    </div>
+</t>
+
+<t t-name="av_products.QBHead">
+    <thead class="small text-muted">
+        <tr>
+            <th style="width: 18px;"/>
+            <th>Item</th>
+            <th t-if="showRoom">Room</th>
+            <th>Supplier</th>
+            <th class="text-end" style="width: 70px;">Qty</th>
+            <th t-if="state.showCost" class="text-end">Cost</th>
+            <th t-if="state.showCost" class="text-end">MSRP</th>
+            <th t-if="state.showCost" class="text-end">MAP</th>
+            <th class="text-end" style="width: 105px;">Sell</th>
+            <th class="text-end" style="width: 110px;">Discount</th>
+            <th class="text-end">Total</th>
+            <th t-if="state.showCost" class="text-end">Margin</th>
+            <th class="o_avqb_th_incl" style="width: 120px;" title="Checkbox = all factors on this line. Chips E / L / S (and one per custom factor) turn single factors off, e.g. extras and shipping but no labor on battery backups.">In factors</th>
+            <th style="width: 136px;"/>
+        </tr>
+    </thead>
+</t>
+
+<t t-name="av_products.QBLine">
+    <tr t-attf-class="o_avqb_line {{ isChild ? 'o_avqb_child' : '' }} {{ line.kind === 'labor' or line.kind === 'labor_manual' ? 'o_avqb_labor' : '' }} {{ isExcluded(line) ? 'o_avqb_excluded' : '' }} {{ dropClass('line', line) }}"
+        t-att-data-line-id="line.id" draggable="true"
+        t-on-dragstart="(ev) => this.onDragStart('line', line, ev)" t-on-dragend="onDragEnd"
+        t-on-dragover="(ev) => this.onDragOver('line', line, ev)" t-on-drop.stop="(ev) => this.onDrop('line', line, ev)">
+        <td class="align-middle text-nowrap">
+            <input t-if="d.editable and !isChild" type="checkbox" class="form-check-input o_avqb_sel me-1" t-att-checked="isSelected(line)" t-on-click="(ev) => this.toggleSelect(line, ev)" title="Select (then drag, or pick a room / system for all selected)"/>
+            <span t-if="d.editable and !flat" class="o_avqb_handle text-muted" title="Drag to reorder, or onto a room (selected lines move together; accessories move with their item)" t-on-mousedown="(ev) => this.armDrag('line', ev)"><i class="fa fa-bars"/></span>
+        </td>
+        <td data-label="" class="align-middle o_avqb_item">
+            <div t-attf-class="{{ isChild ? 'ps-4' : '' }}">
+                <i t-if="isChild" t-attf-class="fa {{ line.kind === 'labor' ? 'fa-wrench' : line.kind === 'labor_manual' ? 'fa-clock-o' : 'fa-level-up fa-rotate-90' }} text-muted me-1"/>
+                <i t-elif="line.kind === 'labor_manual'" class="fa fa-clock-o text-muted me-1"/>
+                <img t-if="line.has_image" t-att-src="productImage(line)" loading="lazy" alt=""
+                     t-attf-class="o_avqb_thumb {{ line.image_check ? 'o_avqb_thumb_check' : '' }}"
+                     t-att-title="line.image_check ? 'Picture not checked yet (open the product)' : 'Product picture'"/>
+                <a t-if="line.product_tmpl_id and (line.brand or line.mpn)" href="#" class="o_avqb_prodlink" title="Open this product"
+                   t-on-click.prevent.stop="() => this.openProduct(line)">
+                    <span t-if="line.brand" class="fw-bold me-1" t-out="line.brand"/>
+                    <span t-if="line.mpn" class="me-1" t-out="line.mpn"/>
+                </a>
+                <t t-else="">
+                    <span t-if="line.brand" class="fw-bold me-1" t-out="line.brand"/>
+                    <span t-if="line.mpn" class="me-1" t-out="line.mpn"/>
+                </t>
+                <span t-attf-class="o_avqb_desc {{ line.brand or line.mpn ? 'text-muted small' : '' }}" t-out="shortText(line.name)"/>
+                <a t-if="isLongText(line.name)" href="#" class="o_avqb_seemore small ms-1" t-on-click.prevent.stop="() => this.showDescription(line)">See more</a>
+                <span t-if="line.kind === 'labor'" class="badge text-bg-light ms-1" title="Hours are internal only">
+                    <input class="o_avqb_hours" type="number" step="0.25" t-att-value="line.hours" t-on-change="(ev) => this.onHours(line, ev)" t-att-disabled="!d.editable"/> h/unit (internal)
+                </span>
+                <span t-if="line.kind === 'labor_manual'" class="badge o_avqb_badge_manual ms-1" title="Priced labor: hours × rate, outside the factors">manual labor</span>
+                <span t-if="isExcluded(line)" class="badge o_avqb_badge_excl ms-1" title="Not in the factor base: sold at its own price, no extras / labor / shipping on it"><i class="fa fa-ban me-1"/>not in factors</span>
+                <span t-elif="isEquip(line) and line.factor_state === 'some'" class="badge o_avqb_badge_partial ms-1" t-att-title="'Not charged on this line: ' + offNames(line)"><i class="fa fa-adjust me-1"/>no <t t-out="offNames(line)"/></span>
+                <span t-if="line.alternates.length" class="badge text-bg-warning ms-1" t-out="line.alternates.length + ' option' + (line.alternates.length > 1 ? 's' : '')"/>
+                <span t-if="line.below_map" class="badge text-bg-danger ms-1" title="Net sell price is below MAP">below MAP</span>
+                <t t-if="state.view !== 'system' and !isChild">
+                    <select t-if="d.editable" t-attf-class="o_avqb_syspick ms-1 {{ line.system_id ? '' : 'o_avqb_syspick_none' }}" title="System" t-att-data-current="line.system_id or ''"
+                            t-on-change="(ev) => this.pickSystem([line.id], ev.target.value, ev)">
+                        <option value="" t-att-selected="!line.system_id">no system</option>
+                        <t t-foreach="systems" t-as="sy" t-key="sy.id"><option t-att-value="sy.id" t-att-selected="sy.id === line.system_id" t-out="sy.name"/></t>
+                        <t t-foreach="d.system_presets" t-as="sp" t-key="sp"><option t-att-value="'p:' + sp" t-out="sp"/></t>
+                        <option value="new">+ New system…</option>
+                    </select>
+                    <span t-elif="line.system_id" class="badge text-bg-light ms-1" t-out="systemName(line.system_id)"/>
+                </t>
+            </div>
+            <div t-if="line.alternates.length" class="o_avqb_alts small mt-1 ps-4">
+                <span class="text-muted me-1">Customer options:</span>
+                <span class="o_avqb_alt o_avqb_alt_current badge rounded-pill text-bg-primary me-1"><i class="fa fa-dot-circle-o me-1"/><t t-out="line.mpn or line.name"/> (quoted)</span>
+                <t t-foreach="line.alternates" t-as="alt" t-key="alt.id">
+                    <span class="o_avqb_alt badge rounded-pill text-bg-light border me-1">
+                        <a href="#" t-on-click.prevent="() => this.selectAlternate(alt)" title="Customer picked this: swap it in" class="o_avqb_alt_pick"><i class="fa fa-circle-o me-1"/><t t-out="(alt.brand ? alt.brand + ' ' : '') + (alt.mpn or alt.name)"/></a>
+                        <span t-attf-class="ms-1 {{ alt.delta_total >= 0 ? 'text-danger' : 'text-success' }}"
+                              t-att-title="'Line ' + (alt.delta >= 0 ? '+' : '') + money(alt.delta) + (alt.delta_total !== alt.delta ? ' · with factors ' + (alt.delta_total >= 0 ? '+' : '') + money(alt.delta_total) : ' · line not in factors')"
+                              t-out="(alt.delta_total >= 0 ? '+' : '') + money(alt.delta_total)"/>
+                        <a t-if="d.editable" href="#" class="ms-1 text-muted" title="Remove option" t-on-click.prevent="() => this.removeAlternate(alt)"><i class="fa fa-times"/></a>
+                    </span>
+                </t>
+            </div>
+        </td>
+        <td data-label="Room" t-if="showRoom" class="align-middle small o_avqb_roomcell">
+            <t t-if="roomPicker and !isChild and d.editable">
+                <select t-attf-class="form-select form-select-sm o_avqb_roompick {{ line.room_id ? '' : 'o_avqb_unassigned' }}" t-att-data-current="line.room_id or ''"
+                        title="Room (or drag the line onto a room above)" t-on-change="(ev) => this.pickRoom(this.lineIdsFor(line), ev.target.value, ev)">
+                    <option value="" t-att-selected="!line.room_id">Unassigned</option>
+                    <t t-foreach="rooms" t-as="rm" t-key="rm.id"><option t-att-value="rm.id" t-att-selected="rm.id === line.room_id" t-out="rm.name"/></t>
+                    <option value="new">+ New room…</option>
+                </select>
+            </t>
+            <t t-elif="line.room_id" t-out="roomName(line.room_id)"/>
+            <span t-else="" class="text-warning">Unassigned</span>
+        </td>
+        <td data-label="Supplier" class="align-middle">
+            <span t-if="line.kind === 'labor_manual'" class="small text-muted">hours × rate</span>
+            <select t-elif="line.kind !== 'labor'" class="form-select form-select-sm o_avqb_vendor" t-on-change="(ev) => this.onVendor(line, ev)" t-att-disabled="!d.editable">
+                <option t-if="!line.vendor_pricing_id" value="">— no supplier —</option>
+                <t t-foreach="line.vendors" t-as="v" t-key="v.id">
+                    <option t-att-value="v.id" t-att-selected="v.id === line.vendor_pricing_id"><t t-out="v.vendor"/> · <t t-out="money(v.cost)"/><t t-if="v.best"> ★best</t><t t-if="v.preferred"> ♥pref</t></option>
+                </t>
+                <option value="new">+ New supplier…</option>
+            </select>
+        </td>
+        <td data-label="Qty" class="align-middle"><input class="form-control form-control-sm text-end o_avqb_qty" type="number" min="0" step="1" t-att-value="qty(line.qty)" t-att-step="line.kind === 'labor_manual' ? '0.05' : '1'" t-att-title="line.kind === 'labor_manual' ? 'Hours' : 'Quantity'" t-on-change="(ev) => this.onQty(line, ev)" t-att-disabled="!d.editable"/><div t-if="line.kind === 'labor_manual'" class="small text-muted text-end">hr</div></td>
+        <td data-label="Cost" t-if="state.showCost" class="align-middle text-end small" t-out="money(line.cost)"/>
+        <td data-label="MSRP" t-if="state.showCost" class="align-middle text-end small"><a href="#" t-on-click.prevent="() => this.priceAt(line, 'msrp')" title="Sell at MSRP" t-out="line.msrp ? money(line.msrp) : '–'"/></td>
+        <td data-label="MAP" t-if="state.showCost" class="align-middle text-end small"><a href="#" t-on-click.prevent="() => this.priceAt(line, 'map')" title="Sell at MAP" t-out="line.map ? money(line.map) : '–'"/></td>
+        <td data-label="Sell" class="align-middle"><input class="form-control form-control-sm text-end o_avqb_price" t-att-value="num(line.price_unit)" t-on-change="(ev) => this.onPrice(line, ev)" t-att-disabled="!d.editable"/></td>
+        <td data-label="Discount" class="align-middle">
+            <div class="input-group input-group-sm">
+                <input class="form-control text-end o_avqb_disc" t-att-value="discountValue(line)" t-on-change="(ev) => this.onDiscount(line, ev)" t-att-disabled="!d.editable"/>
+                <button class="btn btn-outline-secondary o_avqb_discmode" t-on-click="() => this.toggleDiscountMode(line)" title="Switch between % and $" t-att-disabled="!d.editable" t-out="line.discount_mode === 'amount' ? '$' : '%'"/>
+            </div>
+        </td>
+        <td data-label="Total" class="align-middle text-end fw-bold o_avqb_subtotal" t-out="line.kind === 'labor' and !line.subtotal ? 'incl.' : money(line.subtotal)"/>
+        <td data-label="Margin" t-if="state.showCost" t-attf-class="align-middle text-end small {{ line.margin_pct &lt; 15 ? 'text-danger' : 'text-success' }}" t-out="line.kind === 'labor' or line.kind === 'labor_manual' ? '' : pct(line.margin_pct)"/>
+        <td data-label="In factors" class="align-middle text-nowrap o_avqb_fx_cell">
+            <t t-if="isEquip(line)">
+                <input type="checkbox" t-attf-class="form-check-input o_avqb_incl {{ line.factor_state === 'some' ? 'o_avqb_partial' : '' }}"
+                       t-att-checked="line.factor_state === 'all'" t-att-data-partial="line.factor_state === 'some' ? '1' : '0'"
+                       t-on-change="(ev) => this.toggleInclude(line, ev)" t-att-disabled="!d.editable"
+                       t-att-title="line.factor_state === 'all' ? 'All factors on (uncheck to sell this line at its own price)' : line.factor_state === 'some' ? 'Some factors off: click to turn all back on' : 'No factors on this line: check to include again'"/>
+                <span class="o_avqb_chips ms-1">
+                    <t t-foreach="chipsOf(line)" t-as="c" t-key="c.key">
+                        <button t-attf-class="o_avqb_chip o_avqb_chip_{{ c.cls }} {{ c.on ? 'o_avqb_chip_on' : 'o_avqb_chip_off' }}"
+                                t-att-title="c.title + (c.on ? ': on (click to stop charging it on this line)' : ': off on this line (click to charge it)')"
+                                t-att-disabled="!d.editable" t-on-click.stop="() => this.toggleChip(line, c)" t-out="c.label"/>
+                    </t>
+                </span>
+            </t>
+        </td>
+        <td class="align-middle text-end text-nowrap">
+            <t t-if="d.editable">
+                <button t-if="!line.parent_id" class="btn btn-sm btn-light o_avqb_btn_acc" title="Attach an accessory" t-on-click="() => this.openSearch({mode: 'accessory', lineId: line.id, roomId: line.room_id})"><i class="fa fa-paperclip"/></button>
+                <button t-if="line.kind !== 'labor' and line.kind !== 'labor_manual'" class="btn btn-sm btn-light o_avqb_btn_alt" title="Add a customer option / alternate" t-on-click="() => this.openSearch({mode: 'alternate', lineId: line.id, roomId: line.room_id})"><i class="fa fa-random"/></button>
+                <button t-if="!line.parent_id and line.kind !== 'labor' and line.kind !== 'labor_manual'" class="btn btn-sm btn-light o_avqb_btn_labor" title="Quick labor for this item (e.g. 0.1 hr setup)" t-on-click="() => this.openQuickLabor({lineId: line.id})"><i class="fa fa-clock-o"/></button>
+                <button t-if="!line.parent_id" class="btn btn-sm btn-light o_avqb_btn_rec" title="Recommended accessories &amp; labor" t-on-click="() => this.showRecs(line)"><i class="fa fa-lightbulb-o"/></button>
+                <button class="btn btn-sm btn-light text-danger o_avqb_btn_del" title="Remove" t-on-click="() => this.deleteLine(line)"><i class="fa fa-trash"/></button>
+            </t>
+        </td>
+    </tr>
+</t>
+
+<t t-name="av_products.QBQuickLabor">
+    <t t-set="q" t-value="state.quickLabor"/>
+    <div class="o_avqb_quicklabor d-flex flex-wrap align-items-center gap-2 py-1 small">
+        <i class="fa fa-clock-o"/><span>Labor for <b t-out="forName"/>:</span>
+        <input class="form-control form-control-sm o_avqb_ql_hours" style="width: 70px;" type="number" step="0.05" min="0" t-att-value="q.hours" t-on-input="(ev) => this.setQuickLabor('hours', ev)" t-on-keydown="onQuickLaborKey" autofocus="autofocus"/>
+        <span>hr</span>
+        <input class="form-control form-control-sm o_avqb_ql_desc" style="width: 200px;" t-att-value="q.description" placeholder="Setup, programming…" t-on-input="(ev) => this.setQuickLabor('description', ev)" t-on-keydown="onQuickLaborKey"/>
+        <span>at</span>
+        <input class="form-control form-control-sm o_avqb_ql_rate" style="width: 80px;" type="number" step="1" min="0" t-att-value="q.rate" t-on-input="(ev) => this.setQuickLabor('rate', ev)" t-on-keydown="onQuickLaborKey"/>
+        <span>/hr = <b t-out="money(quickLaborTotal)"/></span>
+        <button class="btn btn-sm btn-primary o_avqb_ql_add" t-on-click="addQuickLabor"><i class="fa fa-plus me-1"/>Add labor</button>
+        <button class="btn btn-sm btn-link text-muted" t-on-click="() => this.state.quickLabor = null">cancel</button>
+        <span class="text-muted">Priced line, outside the factors.</span>
+    </div>
+</t>
+
+<t t-name="av_products.QBSearch">
+    <t t-set="s" t-value="state.search"/>
+    <div class="o_avqb_search position-relative">
+        <div class="input-group input-group-sm">
+            <span class="input-group-text">
+                <i t-if="s.target.mode === 'accessory'" class="fa fa-paperclip me-1"/>
+                <i t-elif="s.target.mode === 'alternate'" class="fa fa-random me-1"/>
+                <i t-else="" class="fa fa-search me-1"/>
+                <t t-out="s.target.mode === 'accessory' ? 'Accessory' : s.target.mode === 'alternate' ? 'Option' : 'Add'"/>
+            </span>
+            <input class="form-control o_avqb_search_input o_avqb_active" t-att-value="s.q" t-on-input="onSearchInput" t-on-keydown="onSearchKey" t-on-blur="closeSearch"
+                   placeholder="Name, model, brand, type, category, keywords… (prefix a qty: “4 sm58”)"/>
+            <button class="btn btn-outline-secondary" t-on-click="() => this.state.search = null"><i class="fa fa-times"/></button>
+        </div>
+        <div t-if="s.q" class="o_avqb_results list-group shadow position-absolute w-100">
+            <t t-foreach="s.results" t-as="r" t-key="r.id">
+                <div t-attf-class="list-group-item list-group-item-action o_avqb_result {{ r_index === s.hi ? 'active' : '' }}" t-on-mousedown.prevent="() => this.pickResult(r)">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="fw-bold" t-out="r.brand"/>
+                        <span t-out="r.mpn"/>
+                        <span class="small" t-out="r.name"/>
+                        <span t-if="r.kind" class="badge text-bg-light" t-out="r.kind"/>
+                        <span t-if="r.times_sold" class="badge text-bg-success" t-out="'sold ' + r.times_sold + '×'"/>
+                        <span t-elif="r.times_quoted" class="badge text-bg-secondary" t-out="'quoted ' + r.times_quoted + '×'"/>
+                        <span t-if="r.partial" class="badge text-bg-warning">partial match</span>
+                        <span class="ms-auto small text-nowrap">
+                            cost <b t-out="money(r.cost)"/> · MSRP <t t-out="r.msrp ? money(r.msrp) : '–'"/> · MAP <t t-out="r.map ? money(r.map) : '–'"/>
+                        </span>
+                    </div>
+                    <div t-if="r.vendors.length > 1" class="small mt-1 o_avqb_result_vendors">
+                        <t t-foreach="r.vendors" t-as="v" t-key="v.id">
+                            <a href="#" class="me-2" t-on-mousedown.prevent.stop="() => this.pickResult(r, v.id)" t-att-title="'Add buying from ' + v.vendor">
+                                <t t-out="v.vendor"/> <t t-out="money(v.cost)"/><t t-if="v.best"> ★</t><t t-if="v.preferred"> ♥</t>
+                            </a>
+                        </t>
+                    </div>
+                </div>
+            </t>
+            <div t-if="!s.results.length and !s.busy" class="list-group-item small text-muted">Nothing in the catalog matches “<t t-out="s.q"/>”.</div>
+            <div t-attf-class="list-group-item list-group-item-action o_avqb_create {{ s.hi === s.results.length ? 'active' : '' }}" t-on-mousedown.prevent="() => this.openCreateProduct(this.parseQty(s.q).q, s.target)">
+                <i class="fa fa-plus-circle me-1"/>Create “<t t-out="this.parseQty(s.q).q"/>” as a new product (and its supplier)
+            </div>
+        </div>
+    </div>
+</t>
+
+<t t-name="av_products.QBSummary">
+    <div t-attf-class="o_avqb_side border-start p-3 {{ state.sideOpen ? 'o_avqb_side_open' : '' }}">
+        <div class="o_avqb_side_bar d-md-none" t-on-click="toggleSide">
+            <span class="fw-bold">Total</span>
+            <span class="fw-bold fs-5 ms-2 o_avqb_side_total" t-out="money(d.totals.total)"/>
+            <span class="ms-auto small text-muted"><t t-out="state.sideOpen ? 'Hide totals' : 'Show totals &amp; factors'"/> <i t-attf-class="fa {{ state.sideOpen ? 'fa-chevron-down' : 'fa-chevron-up' }}"/></span>
+        </div>
+        <div class="o_avqb_side_body">
+        <div class="card mb-3 o_avqb_totals">
+            <div class="card-header fw-bold">Fixed-price total</div>
+            <div class="card-body py-2">
+                <table class="table table-sm table-borderless mb-0">
+                    <tr><td>Major equipment <small t-if="d.totals.excluded_count" class="text-muted">(in factors)</small></td><td class="text-end o_avqb_t_equipment" t-out="money(d.totals.equipment)"/></tr>
+                    <t t-if="d.factors.enabled">
+                        <tr class="o_avqb_factor_row"><td>Extras/parts/smalls
+                            <input class="o_avqb_pct o_avqb_pct_extras" inputmode="decimal" t-att-value="factorValue('extras_pct', d.factors.extras_pct)" t-on-input="(ev) => this.onFactorInput('extras_pct', ev)" t-on-blur="() => this.onFactorBlur('extras_pct')" t-att-disabled="!d.editable"/>%</td>
+                            <td class="text-end o_avqb_t_extras" t-out="money(d.totals.extras)"/></tr>
+                        <tr class="o_avqb_factor_row"><td>Labor
+                            <input class="o_avqb_pct o_avqb_pct_labor" inputmode="decimal" t-att-value="factorValue('labor_pct', d.factors.labor_pct)" t-on-input="(ev) => this.onFactorInput('labor_pct', ev)" t-on-blur="() => this.onFactorBlur('labor_pct')" t-att-disabled="!d.editable"/>% <small class="text-muted">of equip+extras</small></td>
+                            <td class="text-end o_avqb_t_labor" t-out="money(d.totals.labor)"/></tr>
+                        <tr class="o_avqb_factor_row"><td>Shipping
+                            <input class="o_avqb_pct o_avqb_pct_shipping" inputmode="decimal" t-att-value="factorValue('shipping_pct', d.factors.shipping_pct)" t-on-input="(ev) => this.onFactorInput('shipping_pct', ev)" t-on-blur="() => this.onFactorBlur('shipping_pct')" t-att-disabled="!d.editable"/>% <small class="text-muted">of equip+extras</small></td>
+                            <td class="text-end o_avqb_t_shipping" t-out="money(d.totals.shipping)"/></tr>
+                        <t t-foreach="d.factors.other" t-as="f" t-key="f.id">
+                            <tr class="o_avqb_factor_row o_avqb_other_factor"><td><div class="d-flex flex-wrap align-items-center gap-1">
+                                <input class="o_avqb_fname" t-att-value="f.name" t-on-change="(ev) => this.renameFactor(f, ev)" t-att-disabled="!d.editable" title="Factor name (shows on the quote)"/>
+                                <input class="o_avqb_pct o_avqb_pct_other" inputmode="decimal" t-att-value="factorValue('f' + f.id, f.pct)" t-on-input="(ev) => this.onFactorInput('f' + f.id, ev, {factor_id: f.id})" t-on-blur="() => this.onFactorBlur('f' + f.id)" t-att-disabled="!d.editable"/>%
+                                <a t-if="d.editable" href="#" class="text-muted ms-1 o_avqb_rm_factor" title="Remove this factor" t-on-click.prevent="() => this.removeFactor(f)"><i class="fa fa-times"/></a>
+                                <select class="o_avqb_fbase" t-on-change="(ev) => this.setFactorBase(f, ev)" t-att-disabled="!d.editable" title="What the % is figured on">
+                                    <t t-foreach="d.factors.bases" t-as="b" t-key="b.key"><option t-att-value="b.key" t-att-selected="b.key === f.base" t-out="'of ' + b.name.toLowerCase()"/></t>
+                                </select>
+                            </div></td><td class="text-end" t-out="money(f.amount)"/></tr>
+                        </t>
+                        <tr t-if="d.editable"><td colspan="2" class="py-0">
+                            <a href="#" class="small o_avqb_add_factor" t-on-click.prevent="addFactor"><i class="fa fa-plus me-1"/>Add factor</a>
+                            <a t-if="!factorsAreDefault or d.factors.other.length" href="#" class="small text-muted ms-3 o_avqb_reset_factors" t-on-click.prevent="resetFactors" t-att-title="'Company defaults: extras ' + d.factors.defaults.extras_pct + '%, labor ' + d.factors.defaults.labor_pct + '%, shipping ' + d.factors.defaults.shipping_pct + '%'"><i class="fa fa-undo me-1"/>Reset to defaults</a>
+                        </td></tr>
+                    </t>
+                    <tr t-if="d.totals.partial_count" class="o_avqb_partial_row"><td><span class="badge o_avqb_badge_partial me-1"><i class="fa fa-adjust"/></span>Partly excluded <small class="text-muted" t-out="'(' + d.totals.partial_count + ' line' + (d.totals.partial_count === 1 ? '' : 's') + ', some factors off)'"/>
+                        <div class="small text-muted o_avqb_bases">Bases: extras <t t-out="money(d.totals.bases.extras)"/> · labor <t t-out="money(d.totals.bases.labor)"/> · shipping <t t-out="money(d.totals.bases.shipping)"/></div></td>
+                        <td class="text-end o_avqb_t_partial" t-out="money(d.totals.partial)"/></tr>
+                    <tr t-if="d.totals.excluded_count" class="o_avqb_excl_row"><td><span class="badge o_avqb_badge_excl me-1"><i class="fa fa-ban"/></span>Excluded from factors <small class="text-muted" t-out="'(' + d.totals.excluded_count + ' line' + (d.totals.excluded_count === 1 ? '' : 's') + ')'"/></td><td class="text-end o_avqb_t_excluded" t-out="money(d.totals.excluded)"/></tr>
+                    <tr t-if="d.totals.manual_labor"><td><i class="fa fa-clock-o me-1 text-muted"/>Manual labor</td><td class="text-end o_avqb_t_manual" t-out="money(d.totals.manual_labor)"/></tr>
+                    <tr t-if="d.totals.labor_items"><td>Labor items</td><td class="text-end" t-out="money(d.totals.labor_items)"/></tr>
+                    <tr class="border-top fw-bold"><td>Subtotal</td><td class="text-end o_avqb_untaxed" t-out="money(d.totals.untaxed)"/></tr>
+                    <tr><td>Tax</td><td class="text-end" t-out="money(d.totals.tax)"/></tr>
+                    <tr class="fs-5 fw-bold"><td>Total</td><td class="text-end o_avqb_total" t-out="money(d.totals.total)"/></tr>
+                </table>
+                <div class="form-check form-switch small mt-2">
+                    <input class="form-check-input" type="checkbox" id="avqb_factors" t-att-checked="d.factors.enabled" t-on-change="toggleFactors" t-att-disabled="!d.editable"/>
+                    <label class="form-check-label" for="avqb_factors">Factor pricing (extras / labor / shipping)</label>
+                </div>
+            </div>
+        </div>
+        <div t-if="state.showCost" class="card mb-3 o_avqb_internal">
+            <div class="card-header fw-bold"><i class="fa fa-lock me-1"/>Internal only</div>
+            <div class="card-body py-2 small">
+                <div class="d-flex"><span>Equipment cost</span><span class="ms-auto" t-out="money(d.totals.cost)"/></div>
+                <div class="d-flex"><span>Equipment margin</span><span class="ms-auto"><t t-out="money(d.totals.margin)"/> (<t t-out="pct(d.totals.margin_pct)"/>)</span></div>
+                <div class="d-flex"><span>Labor hours (estimate)</span><span class="ms-auto" t-out="num(d.totals.hours, 2) + ' h'"/></div>
+                <div t-if="d.totals.hours" class="d-flex"><span>Labor $ per estimated hour</span><span class="ms-auto" t-out="money(d.totals.effective_rate)"/></div>
+            </div>
+        </div>
+        <div class="card mb-3">
+            <div class="card-header fw-bold" t-out="state.view === 'room' ? 'By category' : 'By room'"/>
+            <div class="card-body py-2 small">
+                <t t-if="state.view === 'room'">
+                    <t t-foreach="groups" t-as="g" t-key="g.key">
+                        <div class="d-flex"><span t-out="g.name"/><span class="ms-auto" t-out="money(g.subtotal)"/></div>
+                    </t>
+                </t>
+                <t t-else="">
+                    <t t-foreach="rooms" t-as="r" t-key="r.id">
+                        <div class="d-flex"><span t-out="r.name"/><span class="ms-auto" t-out="money(r.subtotal)"/></div>
+                    </t>
+                    <div t-if="d.unassigned and d.unassigned.count" class="d-flex text-warning o_avqb_sum_unassigned"><span>Unassigned (<t t-out="d.unassigned.count"/>)</span><span class="ms-auto" t-out="money(d.unassigned.subtotal)"/></div>
+                </t>
+            </div>
+        </div>
+        </div>
+    </div>
+</t>
+
+<!-- v1.10: description-only window (product / quote line text only; never import flags) -->
+<t t-name="av_products.QBDescView">
+    <div class="o_avqb_backdrop" t-on-click="closeDescription"/>
+    <div class="o_avqb_modal card shadow-lg o_avqb_descview">
+        <div class="card-header d-flex align-items-center"><b t-out="state.descView.title"/>
+            <button class="btn btn-sm btn-link ms-auto" t-on-click="closeDescription"><i class="fa fa-times"/></button></div>
+        <div class="card-body o_avqb_descview_text" t-out="state.descView.text"/>
+        <div class="card-footer text-end"><button class="btn btn-primary btn-sm" t-on-click="closeDescription">Close</button></div>
+    </div>
+</t>
+
+<t t-name="av_products.QBModal">
+    <t t-set="m" t-value="state.modal"/>
+    <div class="o_avqb_backdrop" t-on-click="closeModal"/>
+    <div class="o_avqb_modal card shadow-lg">
+        <t t-if="m.type === 'product'">
+            <div class="card-header d-flex align-items-center"><b>New product</b><span class="ms-2 small text-muted">added to the catalog and to this quote</span>
+                <button class="btn btn-sm btn-link ms-auto" t-on-click="closeModal"><i class="fa fa-times"/></button></div>
+            <div class="card-body">
+                <datalist id="avqb_brands"><t t-foreach="state.lists.brand" t-as="b" t-key="b.id"><option t-att-value="b.name"/></t></datalist>
+                <datalist id="avqb_types"><t t-foreach="state.lists.type" t-as="b" t-key="b.id"><option t-att-value="b.name"/></t></datalist>
+                <datalist id="avqb_vendors"><t t-foreach="state.lists.vendor" t-as="b" t-key="b.id"><option t-att-value="b.name"/></t></datalist>
+                <div class="row g-2">
+                    <div class="col-4"><label class="form-label small">Brand</label><input class="form-control form-control-sm o_avqb_f_brand" list="avqb_brands" t-att-value="m.vals.brand" t-on-input="(ev) => this.setModal('brand', ev)" placeholder="new brands are created"/></div>
+                    <div class="col-4"><label class="form-label small">Model / MPN</label><input class="form-control form-control-sm o_avqb_f_mpn" t-att-value="m.vals.mpn" t-on-input="(ev) => this.setModal('mpn', ev)"/></div>
+                    <div class="col-4"><label class="form-label small">Kind / equipment type</label><input class="form-control form-control-sm o_avqb_f_type" list="avqb_types" t-att-value="m.vals.equipment_type" t-on-input="(ev) => this.setModal('equipment_type', ev)"/></div>
+                    <div class="col-8"><label class="form-label small">Name (blank = brand + model + kind)</label><input class="form-control form-control-sm o_avqb_f_name" t-att-value="m.vals.name" t-on-input="(ev) => this.setModal('name', ev)"/></div>
+                    <div class="col-4"><label class="form-label small">Qty</label><input class="form-control form-control-sm" type="number" t-att-value="m.vals.qty" t-on-input="(ev) => this.setModal('qty', ev)"/></div>
+                    <div class="col-12"><label class="form-label small">Search keywords</label><input class="form-control form-control-sm" t-att-value="m.vals.keywords" t-on-input="(ev) => this.setModal('keywords', ev)" placeholder="e.g. power amp, 4 channel, dante"/></div>
+                    <div class="col-12 d-flex align-items-center gap-2 small">
+                        <label><input type="checkbox" t-att-checked="m.vals.is_labor" t-on-change="(ev) => this.setModal('is_labor', ev)"/> This is a labor item</label>
+                        <t t-if="m.vals.is_labor"><input class="form-control form-control-sm w-auto" type="number" step="0.25" t-att-value="m.vals.labor_hours" t-on-input="(ev) => this.setModal('labor_hours', ev)"/> hours per unit (internal)</t>
+                    </div>
+                    <div class="col-12"><hr class="my-1"/><b class="small">Supplier &amp; pricing</b></div>
+                    <div class="col-6"><label class="form-label small">Supplier (type a new one to create it)</label><input class="form-control form-control-sm o_avqb_f_vendor" list="avqb_vendors" t-att-value="m.vals.vendor_name" t-on-input="(ev) => this.setModal('vendor_name', ev)"/></div>
+                    <div class="col-6"><label class="form-label small">Supplier SKU</label><input class="form-control form-control-sm" t-att-value="m.vals.vendor_sku" t-on-input="(ev) => this.setModal('vendor_sku', ev)"/></div>
+                    <div class="col-4"><label class="form-label small">Dealer cost</label><input class="form-control form-control-sm o_avqb_f_cost" t-att-value="m.vals.dealer_cost" t-on-input="(ev) => this.setModal('dealer_cost', ev)"/></div>
+                    <div class="col-4"><label class="form-label small">MAP</label><input class="form-control form-control-sm o_avqb_f_map" t-att-value="m.vals.map_price" t-on-input="(ev) => this.setModal('map_price', ev)"/></div>
+                    <div class="col-4"><label class="form-label small">MSRP</label><input class="form-control form-control-sm o_avqb_f_msrp" t-att-value="m.vals.msrp" t-on-input="(ev) => this.setModal('msrp', ev)"/></div>
+                </div>
+            </div>
+            <div class="card-footer d-flex gap-2"><button class="btn btn-primary o_avqb_f_save" t-on-click="saveProduct">Create &amp; add</button><button class="btn btn-light" t-on-click="closeModal">Cancel</button></div>
+        </t>
+        <t t-elif="m.type === 'vendor'">
+            <div class="card-header d-flex"><b>New supplier for <t t-out="m.line.brand"/> <t t-out="m.line.mpn or m.line.name"/></b>
+                <button class="btn btn-sm btn-link ms-auto" t-on-click="closeModal"><i class="fa fa-times"/></button></div>
+            <div class="card-body">
+                <datalist id="avqb_vendors2"><t t-foreach="state.lists.vendor" t-as="b" t-key="b.id"><option t-att-value="b.name"/></t></datalist>
+                <div class="row g-2">
+                    <div class="col-8"><label class="form-label small">Supplier name (existing or new)</label><input class="form-control form-control-sm o_avqb_v_name" list="avqb_vendors2" t-att-value="m.vals.name" t-on-input="(ev) => this.setModal('name', ev)"/></div>
+                    <div class="col-4"><label class="form-label small">Supplier SKU</label><input class="form-control form-control-sm" t-att-value="m.vals.vendor_sku" t-on-input="(ev) => this.setModal('vendor_sku', ev)"/></div>
+                    <div class="col-4"><label class="form-label small">Dealer cost</label><input class="form-control form-control-sm o_avqb_v_cost" t-att-value="m.vals.dealer_cost" t-on-input="(ev) => this.setModal('dealer_cost', ev)"/></div>
+                    <div class="col-4"><label class="form-label small">MAP</label><input class="form-control form-control-sm" t-att-value="m.vals.map_price" t-on-input="(ev) => this.setModal('map_price', ev)"/></div>
+                    <div class="col-4"><label class="form-label small">MSRP</label><input class="form-control form-control-sm" t-att-value="m.vals.msrp" t-on-input="(ev) => this.setModal('msrp', ev)"/></div>
+                    <div class="col-6"><label class="form-label small">Email (new supplier)</label><input class="form-control form-control-sm" t-att-value="m.vals.email" t-on-input="(ev) => this.setModal('email', ev)"/></div>
+                    <div class="col-6"><label class="form-label small">Phone (new supplier)</label><input class="form-control form-control-sm" t-att-value="m.vals.phone" t-on-input="(ev) => this.setModal('phone', ev)"/></div>
+                </div>
+            </div>
+            <div class="card-footer d-flex gap-2"><button class="btn btn-primary o_avqb_v_save" t-on-click="saveVendor">Save &amp; use on this line</button><button class="btn btn-light" t-on-click="closeModal">Cancel</button></div>
+        </t>
+        <t t-elif="m.type === 'customer'">
+            <div class="card-header d-flex"><b>Customer</b><button class="btn btn-sm btn-link ms-auto" t-on-click="closeModal"><i class="fa fa-times"/></button></div>
+            <div class="card-body">
+                <input class="form-control" placeholder="Search or type a new customer" t-att-value="m.q" t-on-input="customerSearch"/>
+                <div class="list-group mt-2">
+                    <t t-foreach="m.results" t-as="p" t-key="p.id"><a href="#" class="list-group-item list-group-item-action" t-on-click.prevent="() => this.setCustomer(p.id)" t-out="p.name"/></t>
+                    <a t-if="m.q" href="#" class="list-group-item list-group-item-action" t-on-click.prevent="() => this.setCustomer(false, m.q)"><i class="fa fa-plus me-1"/>Create “<t t-out="m.q"/>”</a>
+                </div>
+            </div>
+        </t>
+    </div>
+</t>
+
+</templates>

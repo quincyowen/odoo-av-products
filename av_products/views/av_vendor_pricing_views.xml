@@ -1,0 +1,208 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!-- ============ Vendor pricing: search ============ -->
+    <record id="view_av_vendor_pricing_search" model="ir.ui.view">
+        <field name="name">av.vendor.pricing.search</field>
+        <field name="model">av.vendor.pricing</field>
+        <field name="arch" type="xml">
+            <search string="Vendor Comparison">
+                <field name="product_template_id"/>
+                <field name="av_mpn"/>
+                <field name="vendor_sku"/>
+                <field name="vendor_id"/>
+                <field name="av_manufacturer_id"/>
+                <filter string="Best Price" name="best_price" domain="[('is_best_price', '=', True)]"/>
+                <filter string="Preferred Vendor" name="preferred" domain="[('is_preferred', '=', True)]"/>
+                <separator/>
+                <filter string="In Stock" name="in_stock" domain="[('stock_status', 'in', ('in_stock', 'limited'))]"/>
+                <filter string="Backorder / Out" name="not_in_stock" domain="[('stock_status', 'in', ('backorder', 'out_of_stock', 'discontinued'))]"/>
+                <separator/>
+                <filter string="Price changed last 7 days" name="recent_change"
+                        domain="[('last_price_update', '&gt;=', (context_today() - relativedelta(days=7)).strftime('%Y-%m-%d'))]"/>
+                <filter string="Price older than 90 days" name="stale"
+                        domain="['|', ('last_price_update', '=', False), ('last_price_update', '&lt;', (context_today() - relativedelta(days=90)).strftime('%Y-%m-%d'))]"/>
+                <separator/>
+                <filter string="Archived" name="archived" domain="[('active', '=', False)]"/>
+                <group expand="0" string="Group By">
+                    <filter string="Product" name="group_product" context="{'group_by': 'product_template_id'}"/>
+                    <filter string="Vendor" name="group_vendor" context="{'group_by': 'vendor_id'}"/>
+                    <filter string="Manufacturer" name="group_manufacturer" context="{'group_by': 'av_manufacturer_id'}"/>
+                    <filter string="Stock Status" name="group_stock" context="{'group_by': 'stock_status'}"/>
+                    <filter string="Price Source" name="group_source" context="{'group_by': 'source_type'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <!-- ============ Vendor pricing: comparison list ============ -->
+    <record id="view_av_vendor_pricing_comparison_list" model="ir.ui.view">
+        <field name="name">av.vendor.pricing.comparison.list</field>
+        <field name="model">av.vendor.pricing</field>
+        <field name="arch" type="xml">
+            <list class="o_av_screen" string="Vendor Comparison"
+                  decoration-success="is_best_price"
+                  decoration-muted="not active"
+                  default_order="product_template_id, effective_cost">
+                <field name="active" column_invisible="True"/>
+                <field name="product_template_id"/>
+                <field name="av_manufacturer_id" optional="show"/>
+                <field name="av_mpn" optional="show"/>
+                <field name="vendor_id"/>
+                <field name="vendor_sku" optional="show"/>
+                <field name="dealer_cost" optional="show"/>
+                <field name="prompt_pay_cost" optional="hide"/>
+                <field name="effective_cost"/>
+                <field name="diff_vs_best" optional="show" decoration-danger="diff_vs_best &gt; 0"/>
+                <field name="diff_vs_best_pct" optional="hide"/>
+                <field name="map_price" optional="hide"/>
+                <field name="msrp" optional="show"/>
+                <field name="margin_vs_msrp_pct" optional="hide"/>
+                <field name="stock_status" widget="badge"
+                       decoration-success="stock_status == 'in_stock'"
+                       decoration-warning="stock_status in ('limited', 'backorder', 'special_order')"
+                       decoration-danger="stock_status in ('out_of_stock', 'discontinued')"/>
+                <field name="qty_on_hand" optional="show"/>
+                <field name="lead_time_days" optional="hide"/>
+                <field name="is_best_price" optional="show"/>
+                <field name="is_preferred" optional="show"/>
+                <field name="last_price_update" optional="show"/>
+                <field name="source_type" optional="hide"/>
+                <button name="action_set_preferred" type="object" string="Make Preferred"
+                        icon="fa-star-o" invisible="is_preferred"/>
+                <button name="action_clear_preferred" type="object" string="Preferred"
+                        icon="fa-star" invisible="not is_preferred"/>
+                <button name="action_open_history" type="object" string="History" icon="fa-line-chart"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- ============ Vendor pricing: form ============ -->
+    <record id="view_av_vendor_pricing_form" model="ir.ui.view">
+        <field name="name">av.vendor.pricing.form</field>
+        <field name="model">av.vendor.pricing</field>
+        <field name="arch" type="xml">
+            <form class="o_av_screen" string="Vendor Pricing">
+                <header>
+                    <button name="action_set_preferred" type="object" string="Make Preferred Vendor"
+                            class="btn-primary" invisible="is_preferred"/>
+                    <button name="action_clear_preferred" type="object" string="Clear Preferred"
+                            invisible="not is_preferred"/>
+                    <button name="action_open_vendor_url" type="object" string="Open Vendor Page"
+                            invisible="not vendor_url"/>
+                </header>
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_open_history" type="object" class="oe_stat_button" icon="fa-line-chart">
+                            <field name="history_count" widget="statinfo" string="Price Changes"/>
+                        </button>
+                    </div>
+                    <widget name="web_ribbon" title="Archived" bg_color="text-bg-danger" invisible="active"/>
+                    <widget name="web_ribbon" title="Best Price" bg_color="text-bg-success" invisible="not is_best_price or not active"/>
+                    <group>
+                        <group string="Item">
+                            <field name="active" invisible="1"/>
+                            <field name="product_template_id"/>
+                            <field name="av_manufacturer_id"/>
+                            <field name="av_mpn"/>
+                            <field name="vendor_id"/>
+                            <field name="vendor_sku"/>
+                            <field name="vendor_url" widget="url"/>
+                        </group>
+                        <group string="Pricing">
+                            <field name="dealer_cost"/>
+                            <field name="prompt_pay_cost"/>
+                            <field name="effective_cost"/>
+                            <field name="map_price"/>
+                            <field name="msrp"/>
+                            <field name="margin_vs_msrp_pct"/>
+                            <field name="diff_vs_best"/>
+                            <field name="diff_vs_best_pct"/>
+                            <field name="is_best_price"/>
+                            <field name="is_preferred"/>
+                        </group>
+                        <group string="Availability">
+                            <field name="stock_status"/>
+                            <field name="qty_on_hand"/>
+                            <field name="availability"/>
+                            <field name="lead_time_days"/>
+                            <field name="moq"/>
+                            <field name="stock_checked_at"/>
+                        </group>
+                        <group string="Source">
+                            <field name="source_type"/>
+                            <field name="import_profile_id"/>
+                            <field name="last_price_update"/>
+                            <field name="last_updated"/>
+                            <field name="import_source"/>
+                            <field name="last_imported"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Price History" name="history">
+                            <field name="history_ids" readonly="1">
+                                <list>
+                                    <field name="change_date"/>
+                                    <field name="change_type"/>
+                                    <field name="old_dealer_cost"/>
+                                    <field name="dealer_cost"/>
+                                    <field name="dealer_cost_change_pct"/>
+                                    <field name="prompt_pay_cost" optional="hide"/>
+                                    <field name="map_price" optional="hide"/>
+                                    <field name="msrp"/>
+                                    <field name="source_type"/>
+                                    <field name="source_ref" optional="show"/>
+                                    <field name="user_id" optional="hide"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Notes" name="notes">
+                            <group>
+                                <field name="notes"/>
+                                <field name="import_notes"/>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <!-- ============ Vendor pricing: pivot (product rows x vendor columns) ============ -->
+    <record id="view_av_vendor_pricing_pivot" model="ir.ui.view">
+        <field name="name">av.vendor.pricing.pivot</field>
+        <field name="model">av.vendor.pricing</field>
+        <field name="arch" type="xml">
+            <pivot string="Vendor Price Matrix">
+                <field name="product_template_id" type="row"/>
+                <field name="vendor_id" type="col"/>
+                <field name="effective_cost" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="view_av_vendor_pricing_graph" model="ir.ui.view">
+        <field name="name">av.vendor.pricing.graph</field>
+        <field name="model">av.vendor.pricing</field>
+        <field name="arch" type="xml">
+            <graph string="Vendor Prices" type="bar">
+                <field name="product_template_id"/>
+                <field name="vendor_id"/>
+                <field name="effective_cost" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="action_av_vendor_comparison" model="ir.actions.act_window">
+        <field name="name">Vendor Comparison</field>
+        <field name="res_model">av.vendor.pricing</field>
+        <field name="view_mode">list,pivot,graph,form</field>
+        <field name="view_id" ref="view_av_vendor_pricing_comparison_list"/>
+        <field name="search_view_id" ref="view_av_vendor_pricing_search"/>
+        <field name="context">{'search_default_group_product': 1}</field>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">No vendor prices yet</p>
+            <p>Import a vendor price list (AV Library &gt; Imports &gt; Vendor Price List Import)
+               to compare vendors side by side. The cheapest line per product is highlighted green.</p>
+        </field>
+    </record>
+</odoo>

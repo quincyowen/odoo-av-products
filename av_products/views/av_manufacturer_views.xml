@@ -1,0 +1,32 @@
+<odoo>
+
+    <!-- List View -->
+    <record id="view_av_manufacturer_tree" model="ir.ui.view">
+        <field name="name">av.manufacturer.tree</field>
+        <field name="model">av.manufacturer</field>
+        <field name="arch" type="xml">
+            <list class="o_av_screen">
+                <field name="name"/>
+                <field name="website"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Form View -->
+    <record id="view_av_manufacturer_form" model="ir.ui.view">
+        <field name="name">av.manufacturer.form</field>
+        <field name="model">av.manufacturer</field>
+        <field name="arch" type="xml">
+            <form class="o_av_screen">
+                <sheet>
+                    <group>
+                        <field name="name"/>
+                        <field name="website"/>
+                        <field name="notes"/>
+                    </group>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+</odoo>

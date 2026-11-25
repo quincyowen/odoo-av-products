@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <!-- Catalog list: one row per product with best price / preferred vendor -->
+    <record id="view_av_catalog_product_list" model="ir.ui.view">
+        <field name="name">product.template.av.catalog.list</field>
+        <field name="model">product.template</field>
+        <field name="priority">90</field>
+        <field name="arch" type="xml">
+            <list class="o_av_screen" string="AV Catalog" decoration-muted="av_vendor_count == 0">
+                <field name="name"/>
+                <field name="av_manufacturer_id"/>
+                <field name="av_mpn"/>
+                <field name="av_equipment_type_id" optional="hide"/>
+                <field name="av_vendor_count"/>
+                <field name="av_in_stock_vendor_count" optional="show"/>
+                <field name="av_best_vendor_id"/>
+                <field name="av_best_cost"/>
+                <field name="av_best_in_stock_vendor_id" optional="hide"/>
+                <field name="av_best_in_stock_cost" optional="hide"/>
+                <field name="av_highest_cost" optional="hide"/>
+                <field name="av_price_spread" optional="show" decoration-warning="av_price_spread &gt; 0"/>
+                <field name="av_preferred_vendor_id" optional="show"/>
+                <field name="av_quote_cost"/>
+                <field name="av_quote_cost_source" optional="hide"/>
+                <field name="av_msrp" optional="show"/>
+                <field name="standard_price" optional="hide"/>
+                <field name="av_last_price_update" optional="show"/>
+                <field name="av_lifecycle_status" optional="hide"/>
+                <button name="action_av_open_vendor_comparison" type="object" string="Compare" icon="fa-balance-scale"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_av_catalog_product_search" model="ir.ui.view">
+        <field name="name">product.template.av.catalog.search</field>
+        <field name="model">product.template</field>
+        <field name="inherit_id" ref="product.product_template_search_view"/>
+        <field name="arch" type="xml">
+            <xpath expr="//field[@name='name']" position="after">
+                <field name="av_mpn"/>
+                <field name="av_manufacturer_id"/>
+                <field name="av_best_vendor_id"/>
+                <field name="av_preferred_vendor_id"/>
+            </xpath>
+            <xpath expr="//filter[@name='filter_to_sell']" position="before">
+                <filter string="Has Vendor Pricing" name="av_has_pricing" domain="[('av_vendor_count', '&gt;', 0)]"/>
+                <filter string="No Vendor Pricing" name="av_no_pricing" domain="[('av_vendor_count', '=', 0)]"/>
+                <filter string="Multiple Vendors" name="av_multi_vendor" domain="[('av_vendor_count', '&gt;', 1)]"/>
+                <filter string="No Preferred Vendor" name="av_no_preferred" domain="[('av_preferred_vendor_pricing_id', '=', False), ('av_vendor_count', '&gt;', 0)]"/>
+                <separator/>
+            </xpath>
+            <xpath expr="//group" position="inside">
+                <filter string="Manufacturer" name="av_group_manufacturer" context="{'group_by': 'av_manufacturer_id'}"/>
+                <filter string="Best Price Vendor" name="av_group_best_vendor" context="{'group_by': 'av_best_vendor_id'}"/>
+                <filter string="Preferred Vendor" name="av_group_preferred_vendor" context="{'group_by': 'av_preferred_vendor_id'}"/>
+            </xpath>
+        </field>
+    </record>
+
+    <record id="action_av_catalog_products" model="ir.actions.act_window">
+        <field name="name">AV Catalog</field>
+        <field name="res_model">product.template</field>
+        <field name="view_mode">list,kanban,form</field>
+        <field name="view_ids" eval="[(5, 0, 0),
+            (0, 0, {'view_mode': 'list', 'view_id': ref('view_av_catalog_product_list')}),
+            (0, 0, {'view_mode': 'kanban'}),
+            (0, 0, {'view_mode': 'form', 'view_id': ref('product.product_template_only_form_view')})]"/>
+        <field name="search_view_id" ref="product.product_template_search_view"/>
+    </record>
+
+    <menuitem id="menu_av_catalog_root"
+              name="Catalog"
+              parent="menu_av_root"
+              sequence="3"/>
+
+    <menuitem id="menu_av_catalog_products"
+              name="Products &amp; Best Price"
+              parent="menu_av_catalog_root"
+              action="action_av_catalog_products"
+              sequence="1"/>
+
+    <menuitem id="menu_av_vendor_comparison"
+              name="Vendor Comparison"
+              parent="menu_av_catalog_root"
+              action="action_av_vendor_comparison"
+              sequence="2"/>
+
+    <menuitem id="menu_av_vendor_price_history"
+              name="Price History"
+              parent="menu_av_catalog_root"
+              action="action_av_vendor_price_history"
+              sequence="3"/>
+</odoo>

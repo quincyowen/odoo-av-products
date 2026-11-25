@@ -1,0 +1,31 @@
+// Quincy Owen Solutions brand palette (v1.5). Source: quincyowen.com, Nov 2026.
+//   $qo-green   #283B30  logo + favicon background (Quincy-Owen-Logo.png, favicon.ico, sampled)
+//   $qo-accent  #1B9829  site call-to-action green (announcement bar rgb(27,152,41); buttons rgb(26,153,39))
+//   $qo-hero    #0E260D  green photo overlay on the home hero (rgba(14,38,13,.63))
+//   $qo-ink     #1B1B1B  site body text;  $qo-charcoal #171717 site footer / page background
+//   Raleway     site heading / nav / body font (Google Fonts, OFL; bundled here for offline use)
+// Contrast (WCAG): white on $qo-green 11.9:1; $qo-accent-text on white 5.5:1 (AA);
+// raw $qo-accent on white is 3.8:1, so it is used only for borders, rings, switches and large marks.
+$qo-green: #283B30 !default;
+$qo-green-dark: #1C3024 !default;       // darker tone from the logo artwork, hover/active
+$qo-accent: #1B9829 !default;
+$qo-accent-text: #157A21 !default;      // $qo-accent darkened to pass AA for small text / white-on-green badges
+$qo-hero: #0E260D !default;
+$qo-ink: #1B1B1B !default;
+$qo-charcoal: #171717 !default;
+$qo-tint: #EAF0EC !default;             // 10% $qo-green on white: room headers, panel headers
+$qo-tint-accent: #E7F4E9 !default;      // 10% $qo-accent on white: hovers, active rows
+$qo-sand: #FFF4E0 !default;             // warm neutral for "not in factors" (keeps red for real problems)
+$qo-sand-ink: #7A4B00 !default;         // 7.1:1 on $qo-sand
+$qo-font-heading: 'Raleway', 'Helvetica Neue', Arial, sans-serif;
+
+@font-face {
+    font-family: 'Raleway';
+    font-style: normal;
+    font-weight: 400 800;
+    font-display: swap;
+    src: url('/av_products/static/src/fonts/raleway-latin.woff2') format('woff2');
+}
+
+// Raleway defaults to old-style figures ("S00003" reads as "Soooo3"): force lining numbers.
+.o_avqb, .o_av_screen, .o_main_navbar, .o_av_drop_box { font-variant-numeric: lining-nums tabular-nums; }

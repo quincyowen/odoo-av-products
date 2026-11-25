@@ -1,0 +1,15 @@
+<odoo>
+    <record id="action_av_category" model="ir.actions.act_window">
+        <field name="name">Categories</field>
+        <field name="res_model">av.category</field>
+        <field name="view_mode">list,form</field>
+    </record>
+
+    <menuitem
+        id="menu_av_category"
+        name="Categories"
+        parent="menu_av_root"
+        action="action_av_category"
+        sequence="5"
+    />
+</odoo>

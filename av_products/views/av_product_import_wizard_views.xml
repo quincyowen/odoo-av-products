@@ -1,0 +1,185 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_av_product_import_wizard_form" model="ir.ui.view">
+        <field name="name">av.product.import.wizard.form</field>
+        <field name="model">av.product.import.wizard</field>
+        <field name="arch" type="xml">
+            <form class="o_av_screen" string="AV Library Import">
+                <sheet>
+                    <div class="alert alert-info" role="alert">
+                        <strong>Start with Dry Run.</strong>
+                        Upload the matching CSV, review Created / Updated / Skipped, then uncheck Dry Run only when the preview looks right.
+                    </div>
+
+                    <group string="Import Setup">
+                        <field name="import_type"/>
+                        <field name="import_file" filename="import_filename"/>
+                        <field name="import_filename" invisible="1"/>
+                        <field name="dry_run"/>
+                    </group>
+
+                    <group string="Download CSV Templates">
+                        <div colspan="2">
+                            <p>
+                                <a href="/av_products/static/templates/av_full_library_import_template.csv" download="av_full_library_import_template.csv">
+                                    Download Full Library Import Template
+                                </a>
+                            </p>
+                            <p>
+                                <a href="/av_products/static/templates/av_product_import_template.csv" download="av_product_import_template.csv">
+                                    Download Product Import Template
+                                </a>
+                            </p>
+                            <p>
+                                <a href="/av_products/static/templates/av_vendor_pricing_import_template.csv" download="av_vendor_pricing_import_template.csv">
+                                    Download Vendor Pricing Import Template
+                                </a>
+                            </p>
+                            <p>
+                                <a href="/av_products/static/templates/av_product_documents_import_template.csv" download="av_product_documents_import_template.csv">
+                                    Download Product Documents Import Template
+                                </a>
+                            </p>
+                            <p>
+                                <a href="/av_products/static/templates/av_product_connectors_import_template.csv" download="av_product_connectors_import_template.csv">
+                                    Download Product Connectors Import Template
+                                </a>
+                            </p>
+                        </div>
+                    </group>
+
+                    <group string="CSV Requirements">
+                        <div colspan="2">
+                            <p>
+                                <strong>Full Library</strong> requires:
+                                manufacturer, mpn. Product name is required when creating a new product.
+                            </p>
+                            <p>
+                                <strong>Products</strong> require:
+                                manufacturer, mpn, product_name
+                            </p>
+                            <p>
+                                <strong>Vendor Pricing</strong> requires:
+                                manufacturer, mpn, vendor, vendor_sku
+                            </p>
+                            <p>
+                                <strong>Product Documents</strong> requires:
+                                manufacturer, mpn, document_name
+                            </p>
+                            <p>
+                                <strong>Product Connectors</strong> requires:
+                                manufacturer, mpn, connector_type, direction
+                            </p>
+                        </div>
+                    </group>
+
+                    <group string="Results">
+                        <field name="result_text" nolabel="1" readonly="1" widget="text"/>
+                    </group>
+                </sheet>
+
+                <footer>
+                    <button name="action_run_import"
+                            string="Run Import"
+                            type="object"
+                            class="btn-primary"/>
+                    <button string="Close"
+                            class="btn-secondary"
+                            special="cancel"/>
+                </footer>
+            </form>
+        </field>
+    </record>
+
+    <record id="action_av_product_import_wizard" model="ir.actions.act_window">
+        <field name="name">Full Library Import</field>
+        <field name="res_model">av.product.import.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="context">{'default_import_type': 'full_library'}</field>
+    </record>
+
+    <record id="action_av_products_import_wizard" model="ir.actions.act_window">
+        <field name="name">Product Import</field>
+        <field name="res_model">av.product.import.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="context">{'default_import_type': 'products'}</field>
+    </record>
+
+    <record id="action_av_vendor_pricing_import_wizard" model="ir.actions.act_window">
+        <field name="name">Vendor Pricing Import</field>
+        <field name="res_model">av.product.import.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="context">{'default_import_type': 'vendor_pricing'}</field>
+    </record>
+
+    <record id="action_av_product_documents_import_wizard" model="ir.actions.act_window">
+        <field name="name">Product Documents Import</field>
+        <field name="res_model">av.product.import.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="context">{'default_import_type': 'product_documents'}</field>
+    </record>
+
+    <record id="action_av_product_connectors_import_wizard" model="ir.actions.act_window">
+        <field name="name">Product Connectors Import</field>
+        <field name="res_model">av.product.import.wizard</field>
+        <field name="view_mode">form</field>
+        <field name="target">new</field>
+        <field name="context">{'default_import_type': 'product_connectors'}</field>
+    </record>
+
+    <menuitem id="menu_av_product_import_root"
+              name="Imports"
+              parent="menu_av_root"
+              sequence="90"/>
+
+    <menuitem id="menu_av_product_import_wizard"
+              name="Full Library Import"
+              parent="menu_av_product_import_root"
+              action="action_av_product_import_wizard"
+              sequence="5"/>
+
+    <menuitem id="menu_av_products_import_wizard"
+              name="Product Import"
+              parent="menu_av_product_import_root"
+              action="action_av_products_import_wizard"
+              sequence="10"/>
+
+    <menuitem id="menu_av_vendor_pricing_import_wizard"
+              name="Vendor Pricing Import"
+              parent="menu_av_product_import_root"
+              action="action_av_vendor_pricing_import_wizard"
+              sequence="20"/>
+
+    <menuitem id="menu_av_product_documents_import_wizard"
+              name="Product Documents Import"
+              parent="menu_av_product_import_root"
+              action="action_av_product_documents_import_wizard"
+              sequence="30"/>
+
+    <menuitem id="menu_av_product_connectors_import_wizard"
+              name="Product Connectors Import"
+              parent="menu_av_product_import_root"
+              action="action_av_product_connectors_import_wizard"
+              sequence="40"/>
+    <!-- Hide legacy quick import menu entries. Actions remain for backend Import Session engine. -->
+    <record id="menu_av_product_import_wizard" model="ir.ui.menu">
+        <field name="active" eval="False"/>
+    </record>
+    <record id="menu_av_products_import_wizard" model="ir.ui.menu">
+        <field name="active" eval="False"/>
+    </record>
+    <record id="menu_av_vendor_pricing_import_wizard" model="ir.ui.menu">
+        <field name="active" eval="False"/>
+    </record>
+    <record id="menu_av_product_documents_import_wizard" model="ir.ui.menu">
+        <field name="active" eval="False"/>
+    </record>
+    <record id="menu_av_product_connectors_import_wizard" model="ir.ui.menu">
+        <field name="active" eval="False"/>
+    </record>
+
+</odoo>

@@ -1,0 +1,49 @@
+/* AV Library Import Wizard review table row highlighting */
+
+.av_import_review_table .o_list_table tbody tr.text-success td {
+    background-color: #d1e7dd !important;
+    color: #0f5132 !important;
+}
+
+.av_import_review_table .o_list_table tbody tr.text-warning td {
+    background-color: #fff3cd !important;
+    color: #664d03 !important;
+}
+
+.av_import_review_table .o_list_table tbody tr.text-danger td {
+    background-color: #f8d7da !important;
+    color: #842029 !important;
+}
+
+.av_import_review_table .o_list_table tbody tr.text-muted td {
+    background-color: #f8f9fa !important;
+    color: #6c757d !important;
+}
+
+.av_import_review_table .o_list_table tbody tr td {
+    border-top: 1px solid #dee2e6 !important;
+    border-bottom: 1px solid #dee2e6 !important;
+}
+
+/* Import Price List drop zone (v1.2) */
+.o_av_drop_box {
+    border: 3px dashed #8a94a6;
+    border-radius: 12px;
+    background: #f7f9fc;
+    cursor: pointer;
+    transition: all .15s ease-in-out;
+}
+.o_av_drop_box:hover, .o_av_drop_box.o_av_drop_over {
+    border-color: #017e84;
+    background: #e6f4f4;
+}
+.o_av_drop_box .o_av_drop_inner {
+    padding: 36px 16px;
+    text-align: center;
+}
+.o_av_drop_box .o_av_drop_title {
+    font-size: 1.35rem;
+    font-weight: 600;
+    margin-top: 8px;
+}
+.o_av_pricelist_drop .o_file_input, .o_av_pricelist_drop .o_file_input_trigger { display: block; width: 100%; }

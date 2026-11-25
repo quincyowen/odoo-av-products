@@ -1,0 +1,78 @@
+// v1.8 QOS customer quote PDF. wkhtmltopdf (old WebKit): tables, no flex/grid, TTF fonts.
+@font-face { font-family: 'QO Raleway'; font-weight: 400; font-style: normal; src: url('/av_products/static/src/fonts/QORaleway-400.ttf') format('truetype'); }
+@font-face { font-family: 'QO Raleway'; font-weight: 600; font-style: normal; src: url('/av_products/static/src/fonts/QORaleway-600.ttf') format('truetype'); }
+@font-face { font-family: 'QO Raleway'; font-weight: 700; font-style: normal; src: url('/av_products/static/src/fonts/QORaleway-700.ttf') format('truetype'); }
+
+$qos-green: #283B30;
+$qos-accent: #1B9829;
+$qos-accent-text: #157A21;
+$qos-tint: #EAF0EC;
+$qos-ink: #1B1B1B;
+$qos-muted: #5B6660;
+
+.o_qos_header, .o_qos_article, .o_qos_footer {
+    font-family: 'QO Raleway', 'Helvetica Neue', Arial, sans-serif;
+    color: $qos-ink;
+    // separate model: Bootstrap's solid/0-width cell borders still draw hairlines in wkhtmltopdf when collapsed
+    table { width: 100%; border-collapse: separate; border-spacing: 0; border: 0; margin-top: 0; }
+    table td, table th, table tr, table thead, table tbody { border: 0 none !important; }
+    .o_qos_num { text-align: right; white-space: nowrap; }
+    .text-end { text-align: right; }
+}
+.o_qos_header .o_qos_head td { vertical-align: middle; }
+.o_qos_header .o_qos_logo_cell { width: 40%; }
+.o_qos_header .o_qos_logo { max-height: 62px; max-width: 240px; }
+.o_qos_header .o_qos_company { text-align: right; font-size: 9pt; color: $qos-muted; }
+.o_qos_header .o_qos_company_name { font-weight: 700; font-size: 11pt; color: $qos-green; }
+.o_qos_header .o_qos_rule { height: 3px; background: $qos-accent; margin-top: 8px; }
+
+.o_qos_article .o_qos_article { font-size: 9.5pt; line-height: 1.35; }
+.o_qos_article .o_qos_titlebar { margin: 4px 0 14px 0; td { vertical-align: top; } }
+.o_qos_article .o_qos_kicker { text-transform: uppercase; letter-spacing: 2px; font-size: 8.5pt; font-weight: 700; color: $qos-accent-text; }
+.o_qos_article .o_qos_title { font-size: 20pt; font-weight: 700; color: $qos-green; margin: 2px 0 0 0; }
+.o_qos_article .o_qos_meta { width: 38%; table { width: auto; margin-left: auto; } th { text-align: left; font-weight: 600; color: $qos-muted; padding: 1px 12px 1px 0; border: 0 none; } td { text-align: right; font-weight: 600; padding: 1px 0; border: 0 none; } }
+.o_qos_article .o_qos_parties { margin-bottom: 16px; td { vertical-align: top; width: 50%; padding: 10px 12px; background: $qos-tint; border-left: 3px solid $qos-green !important; } td + td { border-left: 12px solid #fff !important; } }
+.o_qos_article .o_qos_label { text-transform: uppercase; letter-spacing: 1px; font-size: 7.5pt; font-weight: 700; color: $qos-muted; margin-bottom: 2px; }
+.o_qos_article .o_qos_party { font-weight: 700; font-size: 11pt; color: $qos-green; }
+.o_qos_article .o_qos_muted { color: $qos-muted; font-size: 8.5pt; }
+
+.o_qos_article .o_qos_lines { margin-bottom: 12px; page-break-inside: auto; }
+.o_qos_article .o_qos_lines tr { page-break-inside: avoid; }
+.o_qos_article .o_qos_lines thead { display: table-header-group; }
+.o_qos_article .o_qos_group_head th { background: $qos-green; color: #fff; font-weight: 600; font-size: 8.5pt; padding: 5px 8px; text-align: left; }
+.o_qos_article .o_qos_group_head th.o_qos_num { text-align: right; }
+.o_qos_article .o_qos_group_head .o_qos_group_name { font-size: 10.5pt; font-weight: 700; }
+.o_qos_article .o_qos_group_desc td { color: $qos-muted; font-style: italic; padding: 4px 8px; }
+.o_qos_article .o_qos_row td { padding: 5px 8px; border-bottom: 1px solid #DCE3DE !important; vertical-align: top; }
+.o_qos_article .o_qos_bullet { width: 14px; color: $qos-muted; padding-right: 0 !important; }
+.o_qos_article .o_qos_child .o_qos_item { padding-left: 4px; }
+.o_qos_article .o_qos_child .o_qos_item_title { font-weight: 400; }
+.o_qos_article .o_qos_item_title { font-weight: 600; }
+.o_qos_article .o_qos_ref { color: $qos-muted; font-size: 8pt; }
+.o_qos_article .o_qos_qty { width: 60px; }
+.o_qos_article .o_qos_subtotal td { padding: 6px 8px; font-weight: 700; background: $qos-tint; color: $qos-green; text-align: right; }
+.o_qos_article .o_qos_services .o_qos_subtotal td:first-child { text-align: right; }
+.o_qos_article .o_qos_services { page-break-inside: avoid; }
+
+.o_qos_article .o_qos_totals_wrap { margin: 6px 0 18px 0; page-break-inside: avoid; td { vertical-align: top; } }
+.o_qos_article .o_qos_totals_note { color: $qos-muted; font-size: 8.5pt; padding-top: 8px; }
+.o_qos_article .o_qos_totals_cell { width: 46%; }
+.o_qos_article .o_qos_totals td { padding: 4px 8px; }
+.o_qos_article .o_qos_t_sub td { border-top: 1px solid #C9D3CC !important; font-weight: 600; }
+.o_qos_article .o_qos_t_total td { background: $qos-green; color: #fff; font-weight: 700; font-size: 12pt; padding: 7px 8px; }
+
+.o_qos_article .o_qos_h3 { font-size: 12pt; font-weight: 700; color: $qos-green; margin: 14px 0 4px 0; border-bottom: 2px solid $qos-accent; padding-bottom: 3px; }
+.o_qos_article .o_qos_badge { font-size: 7.5pt; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #7A4B00; background: #FFF4E0; border: 1px solid #E8C98F; padding: 1px 6px; margin-left: 6px; vertical-align: middle; }
+.o_qos_article .o_qos_options { page-break-inside: avoid; }
+.o_qos_article .o_qos_opt_head th { background: $qos-accent-text; }
+.o_qos_article .o_qos_delta { font-weight: 700; }
+.o_qos_article .o_qos_terms { margin-top: 10px; page-break-inside: avoid; }
+.o_qos_article .o_qos_placeholder { color: $qos-muted; border: 1px dashed #C9D3CC; padding: 8px 10px; }
+.o_qos_article .o_qos_sign { margin-top: 18px; page-break-inside: avoid; td { width: 50%; vertical-align: top; padding-right: 30px; } }
+.o_qos_article .o_qos_sig_line { border-bottom: 1px solid $qos-ink !important; height: 28px; margin-top: 6px; }
+.o_qos_article .o_qos_sig_img { max-height: 60px; }
+.o_qos_article .o_qos_mt { margin-top: 14px; }
+
+.o_qos_footer { font-size: 7.5pt; color: $qos-muted; table td { border-top: 1px solid #C9D3CC !important; padding-top: 4px; } }
+/* v1.11: product picture next to the item */
+.o_qos_thumb { float: left; width: 42px; height: auto; max-height: 42px; margin: 0 8px 2px 0; }

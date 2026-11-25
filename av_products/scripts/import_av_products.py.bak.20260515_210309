@@ -1,0 +1,73 @@
+import csv
+csv_path = '/mnt/extra-addons/av_products/data/product_import_templates/av_product_import_template.csv'
+
+Product = env['product.template']
+Manufacturer = env['av.manufacturer']
+EquipmentType = env['av.equipment.type']
+
+with open(csv_path, newline='', encoding='utf-8-sig') as f:
+    reader = csv.DictReader(f)
+
+    created = 0
+    updated = 0
+
+    for row in reader:
+        manufacturer_name = (row.get('manufacturer') or '').strip()
+        mpn = (row.get('mpn') or '').strip()
+        product_name = (row.get('product_name') or '').strip()
+
+        if not manufacturer_name or not mpn or not product_name:
+            print(f"SKIPPED missing required data: {row}")
+            continue
+
+        manufacturer = Manufacturer.search([('name', '=', manufacturer_name)], limit=1)
+        if not manufacturer:
+            manufacturer = Manufacturer.create({'name': manufacturer_name})
+
+        equipment_type_name = (row.get('equipment_type') or '').strip()
+        equipment_type = False
+        if equipment_type_name:
+            equipment_type = EquipmentType.search([('name', '=', equipment_type_name)], limit=1)
+            if not equipment_type:
+                equipment_type = EquipmentType.create({'name': equipment_type_name})
+
+        product = Product.search([
+            ('av_manufacturer_id', '=', manufacturer.id),
+            ('av_mpn', '=', mpn),
+        ], limit=1)
+
+        vals = {
+            'name': product_name,
+            'av_manufacturer_id': manufacturer.id,
+            'av_mpn': mpn,
+            'av_equipment_type_id': equipment_type.id if equipment_type else False,
+            'av_customer_descriptor': (row.get('customer_descriptor') or '').strip(),
+            'av_short_description': (row.get('short_description') or '').strip(),
+            'av_datasheet_url': (row.get('datasheet_url') or '').strip(),
+            'av_width_in': float(row.get('width_in') or 0),
+            'av_height_in': float(row.get('height_in') or 0),
+            'av_depth_in': float(row.get('depth_in') or 0),
+            'av_weight_lb': float(row.get('weight_lb') or 0),
+            'av_power_draw_watts': float(row.get('power_draw_watts') or 0),
+            'av_networked': (row.get('networked') or '').upper() == 'TRUE',
+            'av_dante_enabled': (row.get('dante_enabled') or '').upper() == 'TRUE',
+            'av_ndi_enabled': (row.get('ndi_enabled') or '').upper() == 'TRUE',
+            'av_rack_units': float(row.get('rack_units') or 0),
+            'sale_ok': True,
+            'purchase_ok': True,
+        }
+
+        if product:
+            product.write(vals)
+            updated += 1
+            print(f"UPDATED: {manufacturer_name} {mpn}")
+        else:
+            Product.create(vals)
+            created += 1
+            print(f"CREATED: {manufacturer_name} {mpn}")
+
+    print("Import complete")
+    print(f"Created: {created}")
+    print(f"Updated: {updated}")
+
+env.cr.commit()

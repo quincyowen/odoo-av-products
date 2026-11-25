@@ -1,0 +1,94 @@
+from odoo import models, fields, api
+
+
+class ProductTemplate(models.Model):
+    _inherit = 'product.template'
+
+    _sql_constraints = [
+        (
+            'unique_av_manufacturer_mpn',
+            'unique(av_manufacturer_id, av_mpn)',
+            'This manufacturer part number already exists for this manufacturer.'
+        ),
+    ]
+
+    av_manufacturer_id = fields.Many2one('av.manufacturer', string='Manufacturer')
+    av_equipment_type_id = fields.Many2one('av.equipment.type', string='Equipment Type')
+    av_connector_line_ids = fields.One2many('av.product.connector', 'product_template_id', string='Connectors')
+    av_vendor_pricing_ids = fields.One2many('av.vendor.pricing', 'product_template_id', string='Vendor Pricing')
+
+    av_mpn = fields.Char(string='Manufacturer Part Number')
+    av_customer_descriptor = fields.Char(string='Customer Descriptor')
+    av_short_description = fields.Text(string='Short Description')
+
+    av_lifecycle_status = fields.Selection([
+        ('active', 'Active'),
+        ('deprecated', 'Deprecated'),
+        ('discontinued', 'Discontinued'),
+    ], string='Lifecycle Status', default='active')
+
+    av_proposal_visible = fields.Boolean(string='Visible In Proposals', default=True)
+    av_datasheet_url = fields.Char(string='Datasheet URL')
+    av_support_url = fields.Char(string='Support URL')
+
+    av_rack_units = fields.Float(string='Rack Units (RU)')
+    av_power_draw_watts = fields.Float(string='Power Draw (W)')
+
+    av_width_in = fields.Float(string='Width (in)')
+    av_width_cm = fields.Float(string='Width (cm)')
+    av_height_in = fields.Float(string='Height (in)')
+    av_height_cm = fields.Float(string='Height (cm)')
+    av_depth_in = fields.Float(string='Depth (in)')
+    av_depth_cm = fields.Float(string='Depth (cm)')
+    av_weight_lb = fields.Float(string='Weight (lb)')
+    av_weight_kg = fields.Float(string='Weight (kg)')
+
+    av_networked = fields.Boolean(string='Networked Device')
+    av_network_port_count = fields.Integer(string='Network Port Count')
+    av_poe_powered = fields.Boolean(string='PoE Powered')
+    av_poe_wattage = fields.Float(string='PoE Wattage')
+    av_dante_enabled = fields.Boolean(string='Dante Enabled')
+    av_ndi_enabled = fields.Boolean(string='NDI Enabled')
+
+    av_redundant_psu = fields.Boolean(string='Redundant PSU')
+    av_cooling_required = fields.Boolean(string='Forced Air Cooling')
+
+    @api.onchange('av_width_in')
+    def _onchange_width_in(self):
+        if self.av_width_in:
+            self.av_width_cm = self.av_width_in * 2.54
+
+    @api.onchange('av_width_cm')
+    def _onchange_width_cm(self):
+        if self.av_width_cm:
+            self.av_width_in = self.av_width_cm / 2.54
+
+    @api.onchange('av_height_in')
+    def _onchange_height_in(self):
+        if self.av_height_in:
+            self.av_height_cm = self.av_height_in * 2.54
+
+    @api.onchange('av_height_cm')
+    def _onchange_height_cm(self):
+        if self.av_height_cm:
+            self.av_height_in = self.av_height_cm / 2.54
+
+    @api.onchange('av_depth_in')
+    def _onchange_depth_in(self):
+        if self.av_depth_in:
+            self.av_depth_cm = self.av_depth_in * 2.54
+
+    @api.onchange('av_depth_cm')
+    def _onchange_depth_cm(self):
+        if self.av_depth_cm:
+            self.av_depth_in = self.av_depth_cm / 2.54
+
+    @api.onchange('av_weight_lb')
+    def _onchange_weight_lb(self):
+        if self.av_weight_lb:
+            self.av_weight_kg = self.av_weight_lb * 0.45359237
+
+    @api.onchange('av_weight_kg')
+    def _onchange_weight_kg(self):
+        if self.av_weight_kg:
+            self.av_weight_lb = self.av_weight_kg / 0.45359237

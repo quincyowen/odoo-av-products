@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<odoo>
+    <record id="view_av_vendor_price_history_list" model="ir.ui.view">
+        <field name="name">av.vendor.price.history.list</field>
+        <field name="model">av.vendor.price.history</field>
+        <field name="arch" type="xml">
+            <list class="o_av_screen" string="Price History" create="0" edit="0"
+                  decoration-danger="dealer_cost_change_pct &gt; 0"
+                  decoration-success="dealer_cost_change_pct &lt; 0">
+                <field name="change_date"/>
+                <field name="product_template_id"/>
+                <field name="av_manufacturer_id" optional="hide"/>
+                <field name="vendor_id"/>
+                <field name="vendor_sku" optional="hide"/>
+                <field name="change_type"/>
+                <field name="old_dealer_cost"/>
+                <field name="dealer_cost"/>
+                <field name="dealer_cost_change_pct"/>
+                <field name="old_prompt_pay_cost" optional="hide"/>
+                <field name="prompt_pay_cost" optional="hide"/>
+                <field name="old_map_price" optional="hide"/>
+                <field name="map_price" optional="hide"/>
+                <field name="old_msrp" optional="hide"/>
+                <field name="msrp" optional="show"/>
+                <field name="source_type"/>
+                <field name="source_ref" optional="show"/>
+                <field name="import_profile_id" optional="hide"/>
+                <field name="user_id" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_av_vendor_price_history_search" model="ir.ui.view">
+        <field name="name">av.vendor.price.history.search</field>
+        <field name="model">av.vendor.price.history</field>
+        <field name="arch" type="xml">
+            <search string="Price History">
+                <field name="product_template_id"/>
+                <field name="vendor_id"/>
+                <field name="vendor_sku"/>
+                <field name="av_manufacturer_id"/>
+                <field name="source_ref"/>
+                <filter string="Price Increases" name="increases" domain="[('dealer_cost_change_pct', '&gt;', 0)]"/>
+                <filter string="Price Decreases" name="decreases" domain="[('dealer_cost_change_pct', '&lt;', 0)]"/>
+                <separator/>
+                <filter string="Last 30 days" name="last_30"
+                        domain="[('change_date', '&gt;=', (context_today() - relativedelta(days=30)).strftime('%Y-%m-%d'))]"/>
+                <filter string="Change Date" name="filter_change_date" date="change_date"/>
+                <group expand="0" string="Group By">
+                    <filter string="Product" name="group_product" context="{'group_by': 'product_template_id'}"/>
+                    <filter string="Vendor" name="group_vendor" context="{'group_by': 'vendor_id'}"/>
+                    <filter string="Source" name="group_source" context="{'group_by': 'source_type'}"/>
+                    <filter string="Month" name="group_month" context="{'group_by': 'change_date:month'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="view_av_vendor_price_history_graph" model="ir.ui.view">
+        <field name="name">av.vendor.price.history.graph</field>
+        <field name="model">av.vendor.price.history</field>
+        <field name="arch" type="xml">
+            <graph string="Price Trend" type="line">
+                <field name="change_date" interval="month"/>
+                <field name="vendor_id"/>
+                <field name="dealer_cost" type="measure"/>
+            </graph>
+        </field>
+    </record>
+
+    <record id="view_av_vendor_price_history_pivot" model="ir.ui.view">
+        <field name="name">av.vendor.price.history.pivot</field>
+        <field name="model">av.vendor.price.history</field>
+        <field name="arch" type="xml">
+            <pivot string="Price History">
+                <field name="product_template_id" type="row"/>
+                <field name="change_date" interval="month" type="col"/>
+                <field name="dealer_cost" type="measure"/>
+            </pivot>
+        </field>
+    </record>
+
+    <record id="action_av_vendor_price_history" model="ir.actions.act_window">
+        <field name="name">Price History</field>
+        <field name="res_model">av.vendor.price.history</field>
+        <field name="view_mode">list,graph,pivot</field>
+        <field name="search_view_id" ref="view_av_vendor_price_history_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_empty_folder">No price changes recorded yet</p>
+            <p>Every vendor price change (manual edit, price list import, or future API sync) is logged here automatically.</p>
+        </field>
+    </record>
+</odoo>

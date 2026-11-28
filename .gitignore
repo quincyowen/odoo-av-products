@@ -1,0 +1,13 @@
+.DS_Store
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.ovpn
+wg0.conf
+.venv/
+venv/
+__pycache__/
+*.pyc
